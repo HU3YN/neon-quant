@@ -31,11 +31,15 @@ The selected file is the exclusive configuration source: it does not borrow cred
 
 Double-click **`launch.bat`**. The first run creates a Python virtual environment and installs pinned packages; if research reports are missing, it downloads and verifies historical data and regenerates them. Internet access is required initially. Keep the console window open. Your browser opens the local dashboard when the server is ready. The application serves only your own computer.
 
-Start in **Historical** mode. Aegis should show approximately **$150,434**, **5.49% CAGR**, **−15.41% maximum drawdown**, and **152 modeled transactions** for 2018–August 2025. This is a backtest, not your account balance. Click **Enter tower** to see the robot, triggers and execution monitor. Select Sentinel or Vector to compare research models.
+The launcher opens **Meridian**, the explorable third-person city. Click **Enter the district**. Use **WASD** to walk, drag to look around, **Shift** to run, **E** at a doorway or terminal, and **M** for the map. Follow the marker to Aegis, open the door and walk inside. The top bar switches day/night and opens graphics controls. See [CITY.md](CITY.md) for details.
+
+Start in **Historical** mode. Aegis should show approximately **$150,434**, **5.49% CAGR**, **−15.41% maximum drawdown**, and **152 modeled transactions** for 2018–August 2025. This is a backtest, not your account balance. Press E at the room's terminal to inspect the data. **Dashboard** in the header returns to the original charts and ledger interface. Sentinel and Vector remain research comparisons.
+
+Use current Edge or Chrome with hardware acceleration enabled. If frame rate is low, open **Controls → Graphics → Performance**. If WebGL cannot start, use the classic-dashboard link on the loading screen. The compiled engine is included; no Node.js installation is needed.
 
 ## 5. Connect the paper account
 
-Click **Paper account**. Confirm the profile and `.env` filename in the command center. Click **Refresh** and wait for the broker checks. Check that the account equity and positions agree with the intended account on Alpaca. Use a dedicated account containing only cash and long SPY positions.
+Click **Paper account**. Confirm the profile and `.env` filename in the HUD or command center. Open the Aegis or bank terminal, or use the classic dashboard. Click **Refresh** and wait for the broker checks. Check that the account equity and positions agree with the intended account on Alpaca. Use a dedicated account containing only cash and long SPY positions.
 
 The app always starts **paused**. When ready, click **Arm Aegis**, review the profile and allocation, and confirm **Enable paper submissions**. Only Aegis can submit paper orders. The daily submission window is 09:35–10:00 New York time on trading days, using the previous completed session's signal. There is at most one recorded decision per session. If the app misses the window, it waits until a subsequent trading session.
 

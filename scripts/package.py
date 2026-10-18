@@ -11,11 +11,14 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def source_files():
     names = ['README.md', 'requirements.txt', 'requirements-dev.txt', '.gitignore', '.gitattributes',
-             '.env.example', '.env.second.example', 'launch.bat', 'launch-second.bat', 'data/.gitkeep']
-    for folder, patterns in {'neonquant':['*.py'], 'tests':['*.py'], 'scripts':['*.py','*.sh'],
-                             'static':['*.js','*.css'], 'templates':['*.html'], 'docs':['*.md']}.items():
+             '.env.example', '.env.second.example', 'launch.bat', 'launch-second.bat', 'data/.gitkeep',
+             'package.json', 'package-lock.json']
+    for folder, patterns in {'neonquant':['*.py'], 'tests':['*.py'], 'scripts':['*.py','*.sh','*.mjs'],
+                             'static':['*.js','*.css'], 'static/licenses':['*.txt'],
+                             'frontend/city':['*.js'], 'templates':['*.html'], 'docs':['*.md'],
+                             'docs/images':['*.png']}.items():
         for pattern in patterns:
-            names.extend(str(p.relative_to(ROOT)) for p in (ROOT/folder).glob(pattern))
+            names.extend(p.relative_to(ROOT).as_posix() for p in (ROOT/folder).glob(pattern))
     return sorted(set(names))
 
 

@@ -1,0 +1,12 @@
+{
+  "name": "neon-quant-city",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-city.mjs",
+    "test": "node --test frontend/city/*.test.js"
+  },
+  "dependencies": { "three": "0.180.0" },
+  "devDependencies": { "esbuild": "0.25.10" }
+}

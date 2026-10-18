@@ -69,3 +69,16 @@ def test_historical_export_matches_report(app):
     assert exported.status_code==200
     assert len(exported.text.strip().splitlines())==len(report['candidates']['aegis']['trades'])+1
     assert c.get('/api/export/invalid').status_code==404
+
+
+def test_city_bundle_and_classic_dashboard_are_local_and_available(app):
+    c=app.test_client()
+    city=c.get('/');classic=c.get('/dashboard')
+    assert city.status_code==200 and classic.status_code==200
+    assert 'city.bundle.js' in city.text and 'id="world"' in city.text
+    assert 'id="bank-total"' in classic.text
+    assert c.get('/static/city.bundle.js').status_code==200
+    assert c.get('/static/city.css').status_code==200
+    assert 'MIT License' in c.get('/static/licenses/three.txt').text
+    assert "script-src 'self'" in city.headers['Content-Security-Policy']
+    assert 'unsafe-eval' not in city.headers['Content-Security-Policy']

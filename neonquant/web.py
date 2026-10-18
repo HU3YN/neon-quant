@@ -41,6 +41,10 @@ def create_app(engine=None, settings=None):
 
     @app.get('/')
     def index():
+        return render_template('city.html', token=app.config['CONTROL_TOKEN'])
+
+    @app.get('/dashboard')
+    def dashboard():
         return render_template('index.html', token=app.config['CONTROL_TOKEN'])
 
     @app.get('/api/health')

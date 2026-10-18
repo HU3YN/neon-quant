@@ -1,6 +1,12 @@
 # Neon Quant
 
-A local Python trading research and **Alpaca paper-trading** dashboard, with a neon city, a capital bank and three bot towers. Enter a tower to inspect its signal monitor, animated robot desk and execution monitor.
+A local Python trading research and **Alpaca paper-trading** app with an explorable third-person cyberpunk district. Walk a human character through neon streets, open the lab doors, meet the robot operators and inspect trading data on their wall screens. The original dashboard remains available through **Dashboard** in the city header.
+
+**City controls:** WASD to walk, drag to look, Shift to run, E to open doors or inspect terminals, M for the district map. Day/night and graphics controls are in the top bar. Read [the city guide](docs/CITY.md) for controls, hardware requirements and limitations. The bundled 3D engine needs WebGL 2; Windows users do not need Node.js.
+
+![Meridian Avenue, with the human character, traffic and lab entrances](docs/images/meridian-street.png)
+
+![Inside Aegis, with ceiling machinery, the robot desk and actual research displays](docs/images/aegis-lab.png)
 
 **Windows:** follow [docs/WINDOWS.md](docs/WINDOWS.md). Install Python 3.12, extract this project, copy `.env.example` to `.env`, then double-click `launch.bat`. Blank keys work for historical research. The UI opens in your browser; keep the console running.
 

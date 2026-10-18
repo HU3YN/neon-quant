@@ -8,7 +8,7 @@ import sys
 import tempfile
 import time
 from urllib.request import urlopen
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -35,8 +35,8 @@ def main():
                 browser = p.chromium.launch(executable_path=shutil.which('chromium') or None, args=['--no-sandbox'])
                 page = browser.new_page(viewport={'width':1440,'height':1100}, reduced_motion='reduce')
                 errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
-                page.goto('http://127.0.0.1:18761')
-                page.wait_for_function('document.getElementById("bank-total").textContent.includes("150,434")')
+                page.goto('http://127.0.0.1:18761/dashboard')
+                expect(page.locator('#bank-total')).to_contain_text('150,434')
                 assert page.locator('#metrics').inner_text().find('15.41%')>=0
                 assert 'Invalid Date' not in page.locator('#journal').inner_text()
                 page.locator('[data-bot="sentinel"]').click()
@@ -64,7 +64,7 @@ def main():
                 page.screenshot(path=str(ROOT/'reports/dashboard-desktop.png'),full_page=True)
                 page.set_viewport_size({'width':390,'height':844})
                 page.wait_for_timeout(250)
-                assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+                assert page.evaluate('() => document.documentElement.scrollWidth <= innerWidth')
                 page.locator('#enter-room').click()
                 page.screenshot(path=str(ROOT/'reports/dashboard-mobile.png'),full_page=True)
                 assert not errors, errors
