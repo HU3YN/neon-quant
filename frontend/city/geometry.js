@@ -1,7 +1,7 @@
 import * as T from 'three';
 // Static architecture is instanced by geometry/material; thousands of details take dozens of draws.
 export class Architecture {
-  constructor(scene){this.scene=scene;this.groups=new Map();this.boxGeometry=new T.BoxGeometry(1,1,1);this.cylinderGeometry=new T.CylinderGeometry(1,1,1,10);this.sphereGeometry=new T.SphereGeometry(1,10,7);}
+  constructor(scene){this.scene=scene;this.groups=new Map();this.boxGeometry=new T.BoxGeometry(1,1,1);this.cylinderGeometry=new T.CylinderGeometry(1,1,1,10);this.sphereGeometry=new T.SphereGeometry(1,10,7);this.torusGeometry=new T.TorusGeometry(1,.025,6,32);}
   add(geometry,material,position,scale,rotation=[0,0,0],parent=null){
     const matrix=new T.Matrix4().compose(new T.Vector3(...position),new T.Quaternion().setFromEuler(new T.Euler(...rotation)),new T.Vector3(...scale));
     if(parent){parent.updateMatrixWorld(true);matrix.premultiply(parent.matrixWorld);}
@@ -12,6 +12,7 @@ export class Architecture {
   box(m,x,y,z,w,h,d,parent=null,rotation=[0,0,0]){return this.add(this.boxGeometry,m,[x,y,z],[w,h,d],rotation,parent);}
   cylinder(m,x,y,z,r,h,parent=null,rotation=[0,0,0]){return this.add(this.cylinderGeometry,m,[x,y,z],[r,h,r],rotation,parent);}
   sphere(m,x,y,z,r,parent=null,scale=[1,1,1]){return this.add(this.sphereGeometry,m,[x,y,z],scale.map(v=>v*r),[0,0,0],parent);}
+  torus(m,x,y,z,r,parent=null,rotation=[0,0,0]){return this.add(this.torusGeometry,m,[x,y,z],[r,r,r],rotation,parent);}
   flush(){for(const b of this.groups.values()){const mesh=new T.InstancedMesh(b.geometry,b.material,b.matrices.length);b.matrices.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.castShadow=!b.material.transparent&&(!b.material.emissive||b.material.emissive.getHex()===0);mesh.receiveShadow=true;mesh.computeBoundingSphere();this.scene.add(mesh);}this.groups.clear();}
 }
 const unitBox=new T.BoxGeometry(1,1,1);

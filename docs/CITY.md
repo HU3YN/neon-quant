@@ -12,6 +12,7 @@ Run `launch.bat` as before, then click **Enter the district**. The same `.env`, 
 |---|---|
 | W / A / S / D | Walk relative to the camera |
 | Shift | Run |
+| Space | Jump; combine with running to clear cars |
 | Drag on the scene | Orbit the third-person camera |
 | Left / right arrows | Turn the camera without a mouse |
 | Up / down arrows | Walk forward / backward |
@@ -20,9 +21,30 @@ Run `launch.bat` as before, then click **Enter the district**. The same `.env`, 
 | M | Open the district directory and choose a waypoint |
 | Escape | Close a panel or release captured mouse |
 
-The **Controls** panel has optional mouse capture for continuous free look, graphics settings and an ambient-animation switch. Mouse capture is not required. On small touchscreens, the movement pad controls walking; drag the scene to look and use the **E / USE** button to interact.
+The **Controls** panel has optional mouse capture for continuous free look, graphics settings and an ambient-animation switch. Mouse capture is not required. On small touchscreens, the movement pad controls walking; drag the scene to look and use **E / USE** to interact and **JUMP** to jump.
 
 Follow the amber map marker to Aegis. At its illuminated entrance, press E, allow the doors to slide open, and walk through. Walk farther into the room and press E to open its readable terminal. Screens on the room's back and side walls show the same source data as the terminal. Press Escape or close the terminal before walking again.
+
+## Movement, traffic and the robot population
+
+Space jumps once per press. A running jump can clear a car; a late jump can still hit its side. You can land on a roof and ride the vehicle. A moving car applies knockback, puts the character into a short fall, and lets them get up automatically. Stationary cars block movement too. There is no health system or permanent penalty. The character starts between the traffic lanes.
+
+Physics uses gravity, fixed substeps, a character collision body, vehicle contacts and a blended knockdown/get-up pose. This is lightweight gameplay physics, not a full rigid-body ragdoll or a vehicle simulator. Walls remain solid during jumps; lab ceilings limit jump height. Ground traffic recycles at the ends of the avenue, before reaching the bank. Ambient animation can freeze traffic, but parked vehicles remain solid. Opening a dialog or hiding the tab pauses the scene simulation; trading remains controlled separately by the server.
+
+The street population includes four independently built and animated machines:
+
+- **Parcel drone:** a hovering box with four turbines, optical sensors and cargo grippers.
+- **Freight loader:** a broad, slow walker with hydraulic legs, asymmetric armour and a power cage.
+- **Surveyor:** a tall, narrow robot with binocular optics, a scanning head and antennae.
+- **Disc courier:** an upright rolling wheel with a stabilised camera and beacon.
+
+The seated analysts have separate designs: split torso shells, exposed connections, optical arrays and individually animated fingers. Their arms and knees now point toward the desk. The human avatar uses a tapered cloth torso and small flush details in place of protruding accessories.
+
+Neon facade circuits, illuminated crowns, diagonal light ribs, communications rings, street scanners and overhead rails add architectural detail. Reserved building footprints keep towers out of the labs and market. Opaque reflective storefront panels and offset billboard faces avoid transparent-instance sorting and coplanar flicker.
+
+![Distinct robot and human silhouettes](images/robot-lineup.png)
+
+![Analyst facing the keyboard; isolated pose inspection without account data](images/analyst-pose.png)
 
 ## Buildings and data
 
@@ -40,7 +62,7 @@ All walking, lighting, traffic, robots and particles are decorative. They do not
 
 ## Graphics and compatibility
 
-Use current 64-bit Edge or Chrome with **hardware acceleration enabled**. WebGL 2 is required. **Balanced** uses bloom at a limited render resolution. **High** adds dynamic shadows and a higher pixel ratio. **Performance** skips bloom and dynamic shadows and reduces resolution. If the initial frame rate remains low, the city falls back to Performance; you can adjust it in Controls. The ambient-animation switch freezes decorative traffic, crowd movement and particles while preserving your controls and the data refresh.
+Use current 64-bit Edge or Chrome with **hardware acceleration enabled**. WebGL 2 is required. **Balanced** uses bloom and edge smoothing at a limited render resolution. **High** adds dynamic shadows and a higher pixel ratio. **Performance** skips bloom and dynamic shadows and reduces resolution. If the initial frame rate remains low, the city falls back to Performance; you can adjust it in Controls. The ambient-animation switch freezes decorative traffic, crowd movement and particles while preserving your controls and the data refresh.
 
 Graphics tests ran in Chromium using software rendering in the cloud. They establish rendering and interaction behavior, not a guaranteed frame rate on a Windows GPU. Native Windows testing and your particular graphics hardware remain unverified. If the city cannot start or loses its graphics context, it offers the classic dashboard. The paper engine is separate from rendering; a graphics failure does not stop broker orders.
 
@@ -58,9 +80,10 @@ npm run build
 npm test
 .venv/bin/python -m pytest -q
 .venv/bin/python scripts/city_smoke.py
+.venv/bin/python scripts/city_gameplay_smoke.py
 .venv/bin/python scripts/browser_smoke.py
 ```
 
-`city_smoke.py` starts a disposable blank-key server, renders real WebGL, walks with keyboard input, opens doors, crosses room thresholds, checks data and export, and verifies mobile layout and graphics-failure handling. It never contacts Alpaca. `browser_smoke.py` checks the retained classic dashboard. `scripts/package.py` includes the compiled engine, city source and license while excluding credentials, databases, `node_modules` and virtual environments.
+`city_smoke.py` starts a disposable blank-key server, renders real WebGL, walks with keyboard input, opens doors, crosses room thresholds, checks data and export, and verifies mobile layout and graphics-failure handling. It never contacts Alpaca. `city_gameplay_smoke.py` uses keyboard and touch controls to test jumping, vehicle impact and recovery, and clearing a parked car. `browser_smoke.py` checks the retained classic dashboard. `scripts/package.py` includes the compiled engine, city source and license while excluding credentials, databases, `node_modules` and virtual environments.
 
 When updating an existing installation, stop the server and preserve your `.env` files and entire `data` folder. Extract the new source, then copy those private files into the updated folder before launching. Preserve matching profile names and ports. Do not replace a configured `.env` with an example or blank template.

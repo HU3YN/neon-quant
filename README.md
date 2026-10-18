@@ -36,3 +36,5 @@ Use `python -m neonquant serve --env-file .env.second` for an explicit profile. 
 The app must remain open and the PC awake during 09:35–10:00 New York time. Pause and process shutdown do not cancel existing broker orders or liquidate positions. Authenticated Alpaca connectivity and native Windows launch must be verified on the user's machine; automated tests use an isolated fake broker and never submit real orders.
 
 This source was reconstructed after an earlier cloud workspace reset. Current validation results are recorded in [docs/VALIDATION.md](docs/VALIDATION.md). No GitHub publication is implied by files existing in this workspace.
+
+The city now includes Space-to-jump movement, vehicle knockback and recovery, four distinct street robot designs, corrected seated analysts, and richer neon architecture. See [city controls and physics](docs/CITY.md#movement-traffic-and-the-robot-population).

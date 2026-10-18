@@ -49,6 +49,10 @@ def main():
                 page.wait_for_timeout(1500);page.screenshot(path=str(ROOT/'reports/city-day.png'))
                 page.locator('#day-toggle').click()
 
+                # Isolate data/door acceptance from moving traffic; gameplay is exercised separately.
+                page.locator('#open-help').click();page.locator('#ambient-animation').uncheck()
+                page.locator('#help-dialog [data-close]').click()
+
                 def walk(axis,target,timeout=150):
                     page.bring_to_front()
                     assert page.locator('dialog[open]').count()==0,'Walk requested while a dialog is open'
@@ -58,12 +62,16 @@ def main():
                     if abs(before-target)<.5:return
                     positive=target>before;key=('d' if positive else 'a') if axis=='x' else ('s' if positive else 'w')
                     page.keyboard.down('Shift');page.keyboard.down(key)
-                    start=time.monotonic()
+                    start=time.monotonic();last_progress=start;previous=before
                     try:
                         while True:
                             value=state()['position'][axis]
                             if (positive and value>=target-.35) or (not positive and value<=target+.35):break
                             if time.monotonic()-start>timeout:raise AssertionError(f'Movement blocked on {axis}: {value} -> {target}; {state()}')
+                            if abs(value-previous)>.1:previous=value;last_progress=time.monotonic()
+                            elif time.monotonic()-last_progress>2:
+                                # Parked vehicles remain solid. Use the real jump key to clear them.
+                                page.keyboard.press('Space');last_progress=time.monotonic()
                             # Real held keys repeat. This also avoids racing the asynchronous dialog
                             # close event, which deliberately clears any pre-existing movement keys.
                             page.keyboard.down('Shift');page.keyboard.down(key)

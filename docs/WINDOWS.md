@@ -31,7 +31,7 @@ The selected file is the exclusive configuration source: it does not borrow cred
 
 Double-click **`launch.bat`**. The first run creates a Python virtual environment and installs pinned packages; if research reports are missing, it downloads and verifies historical data and regenerates them. Internet access is required initially. Keep the console window open. Your browser opens the local dashboard when the server is ready. The application serves only your own computer.
 
-The launcher opens **Meridian**, the explorable third-person city. Click **Enter the district**. Use **WASD** to walk, drag to look around, **Shift** to run, **E** at a doorway or terminal, and **M** for the map. Follow the marker to Aegis, open the door and walk inside. The top bar switches day/night and opens graphics controls. See [CITY.md](CITY.md) for details.
+The launcher opens **Meridian**, the explorable third-person city. Click **Enter the district**. Use **WASD** to walk, drag to look around, **Shift** to run, **Space** to jump, **E** at a doorway or terminal, and **M** for the map. Follow the marker to Aegis, open the door and walk inside. The top bar switches day/night and opens graphics controls. See [CITY.md](CITY.md) for details.
 
 Start in **Historical** mode. Aegis should show approximately **$150,434**, **5.49% CAGR**, **−15.41% maximum drawdown**, and **152 modeled transactions** for 2018–August 2025. This is a backtest, not your account balance. Press E at the room's terminal to inspect the data. **Dashboard** in the header returns to the original charts and ledger interface. Sentinel and Vector remain research comparisons.
 
