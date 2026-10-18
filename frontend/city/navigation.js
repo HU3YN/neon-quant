@@ -10,9 +10,9 @@ export function moveWithCollisions(position, dx, dz, solids, radius=PLAYER_RADIU
   let x=position.x,z=position.z;
   for(let i=0;i<steps;i++) {
     const nx=x+dx/steps;
-    if(!solids.some(r=>r.enabled!==false&&overlaps(nx,z,radius,r)))x=nx;
+    if(!solids.some(r=>r.enabled!==false&&r.movement!==false&&overlaps(nx,z,radius,r)))x=nx;
     const nz=z+dz/steps;
-    if(!solids.some(r=>r.enabled!==false&&overlaps(x,nz,radius,r)))z=nz;
+    if(!solids.some(r=>r.enabled!==false&&r.movement!==false&&overlaps(x,nz,radius,r)))z=nz;
   }
   return {x,z};
 }
@@ -22,11 +22,11 @@ export function cameraObstruction(origin, desired, solids, padding=.22) {
   for(const r of solids) {
     if(r.enabled===false||r.camera===false)continue;
     let lo=0,hi=1;
-    for(const [p,d,min,max] of [[origin.x,dx,r.minX-padding,r.maxX+padding],[origin.z,dz,r.minZ-padding,r.maxZ+padding]]) {
+    for(const [p,d,min,max] of [[origin.x,dx,r.minX-padding,r.maxX+padding],[origin.z,dz,r.minZ-padding,r.maxZ+padding],...(origin.y!==undefined&&desired.y!==undefined?[[origin.y,desired.y-origin.y,(r.minY??0)-padding,(r.maxY??1000)+padding]]:[])]) {
       if(Math.abs(d)<1e-8) {if(p<min||p>max){lo=2;break;}}
       else {const a=(min-p)/d,b=(max-p)/d;lo=Math.max(lo,Math.min(a,b));hi=Math.min(hi,Math.max(a,b));}
     }
-    if(lo>0&&lo<=hi&&lo<fraction)fraction=Math.max(.08,lo-.03);
+    if(lo>=0&&lo<=hi&&lo<fraction)fraction=Math.max(.08,lo-.03);
   }
   return fraction;
 }

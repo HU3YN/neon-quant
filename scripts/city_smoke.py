@@ -160,9 +160,9 @@ def main():
                 page.keyboard.press('e');expect(page.locator('#terminal-context')).to_contain_text('VECTOR')
                 expect(page.locator('#terminal-metrics')).to_contain_text('$176,782')
                 page.locator('#terminal-dialog [data-close]').click()
-                walk('x',10.8);walk('x',0);walk('z',-53.5)
+                walk('x',10.8);walk('z',-72);walk('x',12.6)
                 assert state()['interaction']=='bank'
-                page.keyboard.press('e');page.wait_for_timeout(1500);walk('z',-62)
+                page.keyboard.press('e');page.wait_for_timeout(1500);walk('x',21)
                 assert state()['inside']=='bank'
                 page.keyboard.press('e');expect(page.locator('#terminal-context')).to_contain_text('CENTRAL BANK')
                 expect(page.locator('#terminal-metrics')).to_contain_text('$150,434')

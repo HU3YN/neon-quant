@@ -2,7 +2,11 @@
 
 The launcher now opens a real WebGL 2, third-person city. The existing dashboard remains available at `/dashboard` and through **Dashboard** in the city header. You can freely switch between them; changing views does not arm or pause trading.
 
-The district is a compact, original, procedural game environment inspired by the supplied references. It has industrial towers, neon signs, road and airborne traffic, pedestrians, a roaming robot, a food stall, a moonlit skyline and a daylight toggle. Four buildings have walkable interiors and sliding doors. The labs use dark wall panels, luminous ceiling grids, suspended machinery, trailing cables, diagnostic displays and seated robot operators. It is not a GTA-scale world or a photorealistic game production; models, textures, animations and advertisements are generated locally, with no external art downloads.
+Meridian 3.0 is a complete rounded square road loop with buildings on both sides and a landscaped central plaza. Twenty-three buildings have enterable interiors: the four trading labs and nineteen city venues. Rounded towers, service balconies, neon ribs, advertisements, illuminated crowns and recessed facades give the district a more varied skyline. All geometry, textures and music are generated locally; runtime needs no external art or audio downloads.
+
+## The city wallet
+
+**PC means fictional play credits.** Your phone starts with 5,000 PC, and can refill it for free. Food, clothes, collectibles, car repairs, slots and roulette use only this wallet. It is stored in browser local storage under `neon-meridian-play-v3`, along with inventory and your jacket. It has no connection to Alpaca, your `.env` keys, account equity, orders or trading profits. Clearing browser storage resets the city save; account data stays in the Python app's database.
 
 ## Start and controls
 
@@ -10,14 +14,17 @@ Run `launch.bat` as before, then click **Enter the district**. The same `.env`, 
 
 | Control | Action |
 |---|---|
-| W / A / S / D | Walk relative to the camera |
+| W / A / S / D | Walk relative to the camera; accelerate, reverse and steer when driving |
 | Shift | Run |
-| Space | Jump; combine with running to clear cars |
+| Space | Jump; stand from a chair/bed or stop dancing; brake when driving |
 | Drag on the scene | Orbit the third-person camera |
 | Left / right arrows | Turn the camera without a mouse |
 | Up / down arrows | Walk forward / backward |
 | Mouse wheel | Adjust camera distance |
-| E | Open a nearby door or inspect a terminal |
+| E | Open doors, use venue services, sit, or inspect a trading terminal |
+| P / Phone | Car summon, inventory, free credits and venue waypoints |
+| V | Enter your nearby car; stop and exit to park |
+| F | Punch a nearby citizen; temporary knockdown and recovery |
 | M | Open the district directory and choose a waypoint |
 | Escape | Close a panel or release captured mouse |
 
@@ -27,20 +34,30 @@ Follow the amber map marker to Aegis. At its illuminated entrance, press E, allo
 
 ## Movement, traffic and the robot population
 
-Space jumps once per press. A running jump can clear a car; a late jump can still hit its side. You can land on a roof and ride the vehicle. A moving car applies knockback, puts the character into a short fall, and lets them get up automatically. Stationary cars block movement too. There is no health system or permanent penalty. The character starts between the traffic lanes.
+Space jumps once per press. A running jump can clear a car; a late jump can hit its side. You can land on a roof and ride the vehicle. Moving cars apply knockback; the player gets up automatically. Parked cars remain solid.
 
-Physics uses gravity, fixed substeps, a character collision body, vehicle contacts and a blended knockdown/get-up pose. This is lightweight gameplay physics, not a full rigid-body ragdoll or a vehicle simulator. Walls remain solid during jumps; lab ceilings limit jump height. Ground traffic recycles at the ends of the avenue, before reaching the bank. Ambient animation can freeze traffic, but parked vehicles remain solid. Opening a dialog or hiding the tab pauses the scene simulation; trading remains controlled separately by the server.
+Open **Phone → Summon a car nearby** while outside near the road. A clear space is chosen in front of you if possible, otherwise along the nearest curb. Walk beside your car and press **V**. Use W/S for throttle/reverse, A/D for steering and Space for braking. Stop before pressing V to get out. Walls and other vehicles block the car; collisions reduce its condition, and heavy damage limits speed. Patch Bay can restore the summoned car for 80 PC. You can resummon it after leaving it.
 
-The street population includes four independently built and animated machines:
+Ambient cars follow continuous curved lanes, slow and pull aside, open their doors, deliver a resident who walks onto the sidewalk, close their doors and drive away. They do not wrap through buildings. Residents leave apartments, navigate to venues, enter, browse/order/rest/dance, and return to the street. Human diners occupy available chairs; other robot body types remain standing or hovering. New arrivals can return home and free the passenger pool.
 
-- **Parcel drone:** a hovering box with four turbines, optical sensors and cargo grippers.
-- **Freight loader:** a broad, slow walker with hydraulic legs, asymmetric armour and a power cage.
-- **Surveyor:** a tall, narrow robot with binocular optics, a scanning head and antennae.
-- **Disc courier:** an upright rolling wheel with a stabilised camera and beacon.
+Humans use several skin tones, coats and trousers. Eight independently built robot families share the district:
+
+- **Parcel drone:** hovering cargo box, turbines and grippers.
+- **Freight loader:** broad armour, heavy hydraulic legs and a slow gait.
+- **Surveyor:** tall, narrow robot with scanning optics and antennae.
+- **Disc courier:** upright rolling wheel with a stabilised camera.
+- **Petal:** small pink service robot, expressive optics, rounded shell and petal antennae.
+- **Orb medic:** floating spherical body with a luminous halo.
+- **Maintenance crab:** six articulated legs beneath a compact tool body.
+- **Companion hound:** quadruped frame, sensor head and illuminated tail.
+
+Punching or driving into citizens triggers temporary knockdown. Humans use constrained particles driving their articulated rig; non-humanoid machines tumble, spark and show electrical arcs. They recover and resume their activities. These are lightweight gameplay physics: no gore, permanent injury, vehicle deformation, suspension simulation or full rigid-body engine. Jumping, car motion and character contacts use fixed substeps. Walls and ceilings remain collision surfaces.
+
+Opening a dialog or hiding the tab pauses scene simulation; the server's trading engine continues independently. Music is opt-in, synthesized locally, and fades outside the club. Ambient animation can freeze traffic and residents while retaining player controls.
 
 The seated analysts have separate designs: split torso shells, exposed connections, optical arrays and individually animated fingers. Their arms and knees now point toward the desk. The human avatar uses a tapered cloth torso and small flush details in place of protruding accessories.
 
-Neon facade circuits, illuminated crowns, diagonal light ribs, communications rings, street scanners and overhead rails add architectural detail. Reserved building footprints keep towers out of the labs and market. Opaque reflective storefront panels and offset billboard faces avoid transparent-instance sorting and coplanar flicker.
+Neon facade circuits, illuminated crowns, diagonal light ribs, communications rings, street scanners and overhead rails add architectural detail. Reserved building footprints keep towers out of the labs and market. Opaque storefront panels, separated facade layers and offset billboard faces avoid transparent-instance sorting and coplanar flicker. Camera obstruction uses wall height, furniture height and roof volumes, and rechecks the smoothed camera position so orbiting cannot interpolate through a wall.
 
 ![Distinct robot and human silhouettes](images/robot-lineup.png)
 
@@ -52,13 +69,31 @@ Neon facade circuits, illuminated crowns, diagonal light ribs, communications ri
 - **Sentinel:** historical trend-filter comparison. It does not execute orders.
 - **Vector:** historical absolute-momentum comparison. It does not execute orders.
 - **Central Bank:** Aegis portfolio/account equity, profit and performance.
-- **After Hours:** decorative noodle stall; entering it does not pause the engine.
+
+The nineteen additional venues have physical doors, workers and working activities:
+
+| Venue | Activities |
+|---|---|
+| Noodle / 88 | Lower service counter, ramen/gyoza, seating and eating |
+| Koi / Station | Sushi and miso, seating and eating |
+| Solar Kitchen / Chrome Diner | Meals, seating and eating |
+| Sugar Circuit / Zero Kelvin | Desserts and ice cream, seating and eating |
+| Boba Transit / Low Orbit | Tea and mocktails, seating and drinking |
+| Thread / Future | Buy and wear four different jackets |
+| Night Market / Orbital Books / Battery Bloom | Collectibles, books and plants in your inventory |
+| Patch Bay | Repair your summoned car |
+| Pixel District | Reflex timer and four-color memory game |
+| Probability Club | Slots and red/black/green roulette with fictional credits |
+| Pulse / 2089 | Dance animation, mixed human/robot crowd, lasers, optional music and volume |
+| Skyline Residences / Arc Light Homes / Meridian Skyhome | Rest on a bed, restore energy, change owned jackets |
+
+Inside a venue, approach the central service area and press **E**. At restaurants you can order, choose an available seat, then press E again to eat from your inventory. Space stands up. Orders and clothing purchases remain available on your phone. Other purchases are inventory collectibles; they are not placeable furniture. Apartments contain furnished ground-floor rooms; upper towers are scenery.
 
 **Historical** mode labels adjusted-price research for 2018–August 2025. It is not a live account balance. **Paper account** mode uses the verified Alpaca account snapshot for Aegis and the bank. Sentinel and Vector continue to identify themselves as historical comparisons. With no verified connection, paper balances and charts are unavailable rather than filled with backtest values. A broken refresh marks the connection unavailable; the app does not assume trading is paused merely because the browser cannot reach the server.
 
 The account's profile and source filename are visible in the HUD and terminal. Current paper values refresh every 15 seconds from the app; the engine's broker refresh loop remains 60 seconds. A manual refresh requests a new broker check. Broker orders are explicitly distinguished from fills, and historical transactions from broker orders. Historical CSV downloads remain available. The classic dashboard retains full annual returns, methodology and ledger controls.
 
-All walking, lighting, traffic, robots and particles are decorative. They do not submit orders or imply execution. Arming still requires a valid account, the existing eligibility checks, an explicit **Arm Aegis** action, and a second confirmation. Restarting the server always starts paused. Pause stops new submissions, not existing broker orders or positions.
+City activities and the play wallet do not submit orders or imply execution. Arming still requires a valid account, the existing eligibility checks, an explicit **Arm Aegis** action, and a second confirmation. Restarting the server always starts paused. Pause stops new submissions, not existing broker orders or positions.
 
 ## Graphics and compatibility
 
@@ -88,11 +123,12 @@ npm run build
 npm test
 .venv/bin/python -m pytest -q
 .venv/bin/python scripts/city_smoke.py
-.venv/bin/python scripts/city_gameplay_smoke.py
+.venv/bin/python scripts/city_district_smoke.py
+.venv/bin/python scripts/city_district_smoke.py --graphics
 .venv/bin/python scripts/city_startup_smoke.py
 .venv/bin/python scripts/browser_smoke.py
 ```
 
-`city_smoke.py` starts a disposable blank-key server, renders real WebGL, walks with keyboard input, opens doors, crosses room thresholds, checks data and export, and verifies mobile layout and graphics-failure handling. It never contacts Alpaca. `city_gameplay_smoke.py` uses keyboard and touch controls to test jumping, vehicle impact and recovery, and clearing a parked car. `browser_smoke.py` checks the retained classic dashboard. `scripts/package.py` includes the compiled engine, city source and license while excluding credentials, databases, `node_modules` and virtual environments.
+`city_smoke.py` starts a disposable blank-key server, renders real WebGL, walks with keyboard input, opens doors, crosses room thresholds, checks data and export, and verifies mobile layout and graphics-failure handling. It never contacts Alpaca. `city_district_smoke.py` uses a temporary, intercepted test bundle to place the player at each curb, then exercises the real doors, controls and activities in every interior. It also checks driving, repair, knockdown recovery, AI visits and car drop-offs. Its placement hooks are never included in the production bundle. `city_gameplay_smoke.py` retains the earlier dedicated jump/impact regression scenario. `browser_smoke.py` checks the retained classic dashboard. `scripts/package.py` includes the compiled engine, city source and license while excluding credentials, databases, `node_modules` and virtual environments.
 
 When updating an existing installation, stop the server and preserve your `.env` files and entire `data` folder. Extract the new source, then copy those private files into the updated folder before launching. Preserve matching profile names and ports. Do not replace a configured `.env` with an example or blank template.

@@ -1,10 +1,10 @@
 # Neon Quant
 
-A local Python trading research and **Alpaca paper-trading** app with an explorable third-person cyberpunk district. Walk a human character through neon streets, open the lab doors, meet the robot operators and inspect trading data on their wall screens. The original dashboard remains available through **Dashboard** in the city header.
+A local Python trading research and **Alpaca paper-trading** app with an explorable third-person cyberpunk district. Explore a full square city block with 23 enterable buildings, working shops and restaurants, an arcade, casino, apartments, and a music club. Meet diverse residents, summon and drive a car, and inspect trading data in the four original labs. The original dashboard remains available through **Dashboard** in the city header.
 
-**City controls:** WASD to walk, drag to look, Shift to run, E to open doors or inspect terminals, M for the district map. Day/night and graphics controls are in the top bar. Read [the city guide](docs/CITY.md) for controls, hardware requirements and limitations. The bundled 3D engine needs WebGL 2; Windows users do not need Node.js.
+**City controls:** WASD to walk, drag to look, Shift to run, Space to jump or stand, E to interact, P for the phone, V to enter/exit your car, F to punch, and M for the district map. WASD drives; Space brakes. Day/night and graphics controls are in the top bar. Read [the city guide](docs/CITY.md) for controls, hardware requirements and limitations. The bundled 3D engine needs WebGL 2; Windows users do not need Node.js.
 
-![Meridian Avenue, with the human character, traffic and lab entrances](docs/images/meridian-street.png)
+![Meridian 3.0, showing the expanded block map and new phone controls](docs/images/district-block.png)
 
 ![Inside Aegis, with ceiling machinery, the robot desk and actual research displays](docs/images/aegis-lab.png)
 
@@ -37,4 +37,4 @@ The app must remain open and the PC awake during 09:35–10:00 New York time. Pa
 
 This source was reconstructed after an earlier cloud workspace reset. Current validation results are recorded in [docs/VALIDATION.md](docs/VALIDATION.md). No GitHub publication is implied by files existing in this workspace.
 
-The city now includes Space-to-jump movement, vehicle knockback and recovery, four distinct street robot designs, corrected seated analysts, and richer neon architecture. See [city controls and physics](docs/CITY.md#movement-traffic-and-the-robot-population).
+City activities use a separate, browser-local fictional credit balance. Food, shops, arcade games and casino games never use your brokerage balance or place trades. See [the city guide](docs/CITY.md).

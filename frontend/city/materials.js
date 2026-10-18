@@ -20,7 +20,7 @@ export function makeMaterials(){
   for(const [kind,map] of Object.entries(maps)){map.wrapS=map.wrapT=T.RepeatWrapping;const repeat={road:70,floor:5,concrete:4,metal:2,plaster:3}[kind];map.repeat.set(repeat,repeat);}
   const p=(color,map,metalness=.15,roughness=.7)=>new T.MeshStandardMaterial({color,map,metalness,roughness});
   const m={concrete:p('#8a9693',maps.concrete),tan:p('#baad94',maps.plaster),red:p('#874e49',maps.plaster),steel:p('#52626a',maps.metal,.8,.35),dark:p('#172126',maps.metal,.65,.43),road:p('#969fa6',maps.road,.25,.3),floor:p('#a5a19b',maps.floor,.4,.34),sidewalk:p('#8e9291',maps.concrete,.05,.9),brass:p('#b78a48',maps.metal,.8,.3),black:p('#080e13',null,.5,.4),rubber:p('#171a1d',null,0,.92),skin:p('#b1836e',null,.02,.62),jacket:p('#334857',null,.02,.85),pants:p('#19252d',null,.05,.8),chrome:p('#8c9c9d',maps.metal,.87,.25)};
-  m.ceramic=p('#bdcec8',null,.24,.4);
+  m.ceramic=p('#bdcec8',null,.24,.4);m.pinkPaint=p('#e99ec1',null,.18,.5);m.facadeShell=p('#526578',null,.12,.82);m.wood=p('#765a49',null,.05,.8);
   m.glass=new T.MeshPhysicalMaterial({color:'#3d8285',metalness:.8,roughness:.18,transparent:false,opacity:1,depthWrite:true});
   m.steel.color.set('#b0c1c6');m.dark.color.set('#596b75');m.jacket.color.set('#486073');m.chrome.color.set('#c6d5d2');m.concrete.color.set('#c0cbc5');
   for(let i=0;i<3;i++){const map=facade(41+i*72);map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(1.5,3);m['facade'+i]=new T.MeshStandardMaterial({map,emissiveMap:map,emissive:'#aec5c6',emissiveIntensity:.42,roughness:.7,metalness:.4});}

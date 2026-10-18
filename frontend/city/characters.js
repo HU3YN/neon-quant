@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {box} from './geometry.js';
+import {loopPoint,LOOP_LENGTH} from './layout.js';
 const cylinder=new T.CylinderGeometry(1,1,1,14),sphere=new T.SphereGeometry(1,16,12);
 const torso=new T.LatheGeometry([new T.Vector2(.155,0),new T.Vector2(.178,.04),new T.Vector2(.181,.15),new T.Vector2(.211,.32),new T.Vector2(.22,.40),new T.Vector2(.18,.46),new T.Vector2(.115,.49)],20);
 const rounded=new RoundedBoxGeometry(1,1,1,3,.16),torus=new T.TorusGeometry(1,.12,6,24);
@@ -11,8 +12,9 @@ function ring(parent,m,x,y,z,r){return part(parent,torus,m,x,y,z,r,r,r);}
 function lens(parent,m,x,y,z,r=.06){part(parent,cylinder,m.black,x,y,z,r,.035,r).rotation.x=Math.PI/2;ring(parent,m.chrome,x,y,z-.025,r);part(parent,sphere,m.cyan,x,y,z-.038,r*.6,r*.6,.022);}
 
 // All rigs face local -Z. Limbs pivot at the shoulder/hip, with +X flexion reaching forward.
-export function humanoid(m,{robot=false,jacket=null,scale=1,variant=0}={}){
+export function humanoid(m,{robot=false,jacket=null,skin=null,hair=null,trousers=null,style=0,scale=1,variant=0}={}){
   if(robot)return operator(m,variant);
+  m={...m,skin:skin||m.skin,black:hair||m.black,pants:trousers||m.pants};
   const root=new T.Group(),body=joint(root,0,0,0),coat=jacket||m.jacket;
   part(body,torso,coat,0,1.01,0,1,1,.68);
   part(body,sphere,coat,0,1.45,0,.235,.12,.145);
@@ -27,6 +29,8 @@ export function humanoid(m,{robot=false,jacket=null,scale=1,variant=0}={}){
   part(head,sphere,m.skin,0,-.016,-.122,.027,.035,.028);
   for(const x of [-.05,.05])part(head,sphere,m.black,x,.027,-.116,.016,.008,.009);
   for(const x of [-.126,.126])part(head,sphere,m.skin,x,-.006,0,.022,.038,.024);
+  if(style===1){part(body,torso,coat,0,.80,.01,1.06,.7,.75);}
+  if(style===2){shell(body,m.brass,-.17,1.35,-.15,.025,.25,.02);shell(body,m.brass,.17,1.35,-.15,.025,.25,.02);}
   const arms=[],legs=[];
   for(const side of [-1,1]){
     const arm=joint(body,side*.255,1.43,0);
@@ -53,6 +57,8 @@ export function humanoid(m,{robot=false,jacket=null,scale=1,variant=0}={}){
     legs.forEach((leg,i)=>{leg.pivot.rotation.x=seated?1.4:pose.airborne?.35+ i*.24:Math.sin(phase+i*Math.PI)*.55*a;leg.knee.rotation.x=seated?-1.4:pose.airborne?-.65:-Math.max(0,Math.sin(phase+i*Math.PI))*.7*a;});
     arms.forEach((arm,i)=>{arm.pivot.rotation.x=seated?1.12:-Math.sin(phase+i*Math.PI)*.45*a;arm.pivot.rotation.z=(i?-.08:.08)*(1+fall*7+(pose.airborne?3:0));arm.elbow.rotation.x=seated?.43:.12+fall*.5;});
     head.rotation.y=Math.sin(time*.6)*.025;
+    if(pose.dance){body.rotation.z=Math.sin(time*4)*.13;body.position.y+=Math.abs(Math.sin(time*5))*.08;arms.forEach((a,i)=>{a.pivot.rotation.x=.7+Math.sin(time*4+i)*.8;a.pivot.rotation.z=(i?-1:1)*(.6+Math.sin(time*3)*.35);});legs.forEach((l,i)=>l.pivot.rotation.x=Math.sin(time*4+i*Math.PI)*.3);}else body.rotation.z=0;
+    if(pose.punch){arms[1].pivot.rotation.x=1.7*Math.sin(pose.punch*Math.PI);arms[1].elbow.rotation.x=.1;body.rotation.y=-Math.sin(pose.punch*Math.PI)*.23;}else body.rotation.y=0;
   }
   return {root,animate,head,body,arms,legs,model:'human'};
 }
@@ -157,6 +163,31 @@ export function streetRobot(m,kind='hover'){
     shell(body,m.steel,0,.54,-.34,.25,.29,.20);lens(body,m,0,.58,-.46,.075);
     part(body,cylinder,m.chrome,0,.92,.03,.016,.32,.016);part(body,sphere,m.amber,0,1.1,.03,.045,.045,.045);
     animate=(t,speed)=>{wheel.rotation.x=-t*speed/.46;body.rotation.z=Math.sin(t*2)*.035;};
+  }else if(kind==='petal'){
+    // A small feminine service robot: petal antennae, soft pink shell and expressive optics.
+    const pink=m.pinkPaint||m.tan;
+    part(body,sphere,pink,0,.84,0,.25,.28,.18);shell(body,m.ceramic||m.chrome,0,.68,-.025,.32,.13,.25);
+    const head=joint(body,0,1.23,0);part(head,sphere,pink,0,0,0,.25,.22,.21);shell(head,m.black,0,-.01,-.19,.34,.19,.045);
+    for(const side of [-1,1]){lens(head,m,side*.085,.025,-.225,.042);part(head,sphere,m.pink,side*.145,-.06,-.23,.035,.018,.01);part(head,sphere,pink,side*.25,.12,.01,.10,.13,.08);
+      const arm=joint(body,side*.28,.95,0);part(arm,cylinder,m.ceramic||m.chrome,0,-.14,0,.045,.27,.045);part(arm,sphere,pink,0,-.30,0,.07,.07,.065);limbs.push(arm);
+      const leg=joint(body,side*.11,.65,0);part(leg,cylinder,m.chrome,0,-.24,0,.045,.45,.045);shell(leg,pink,0,-.55,-.055,.15,.15,.25);limbs.push(leg);
+    }
+    shell(body,m.pink,0,.88,-.18,.07,.07,.018).rotation.z=Math.PI/4;
+    animate=(t,speed)=>{limbs.forEach((l,i)=>l.rotation.x=Math.sin(t*5+(i<2?0:Math.PI))*.23*Math.min(1,speed));head.rotation.z=Math.sin(t*.8)*.06;};
+  }else if(kind==='orb'){
+    part(body,sphere,m.ceramic||m.chrome,0,1.35,0,.4,.4,.4);lens(body,m,0,1.35,-.39,.12);
+    const halo=ring(body,m.amber,0,1.35,0,.65);halo.rotation.x=Math.PI/2;rotors.push(halo);
+    for(const x of [-.35,.35])part(body,cylinder,m.chrome,x,.9,0,.025,.5,.025);
+    animate=t=>{body.position.y=Math.sin(t*2)*.13;rotors[0].rotation.z=t*.5;};
+  }else if(kind==='crab'){
+    shell(body,m.steel,0,.54,0,.68,.3,.85);shell(body,m.amber,0,.56,-.45,.35,.08,.03);
+    for(const side of [-1,1])for(let i=0;i<3;i++){const leg=joint(body,side*.31,.5,-.3+i*.3);part(leg,cylinder,m.brass,side*.15,-.11,0,.025,.39,.025).rotation.z=-side*.8;part(leg,cylinder,m.chrome,side*.29,-.32,0,.025,.30,.025);limbs.push(leg);}
+    animate=t=>limbs.forEach((l,i)=>l.rotation.y=Math.sin(t*7+i)*.25);
+  }else if(kind==='hound'){
+    shell(body,m.tan,0,.85,0,.5,.4,.9);const head=joint(body,0,1.05,-.52);shell(head,m.dark,0,0,0,.36,.27,.35);lens(head,m,-.09,.03,-.19,.04);lens(head,m,.09,.03,-.19,.04);
+    for(const x of [-.24,.24])for(const z of [-.33,.33]){const leg=joint(body,x,.75,z);part(leg,cylinder,m.chrome,0,-.28,0,.035,.52,.035);shell(leg,m.dark,0,-.67,-.04,.13,.13,.21);limbs.push(leg);}
+    part(body,cylinder,m.amber,0,1.02,.57,.025,.4,.025).rotation.x=.7;
+    animate=t=>{limbs.forEach((l,i)=>l.rotation.x=Math.sin(t*5+i*Math.PI*.7)*.3);head.rotation.y=Math.sin(t)*.25;};
   }else throw new Error('Unknown street robot: '+kind);
   animate(0,0);return {root,body,animate,model:kind};
 }
@@ -176,7 +207,7 @@ export function actorBatch(scene,actors){
     b.mesh=new T.InstancedMesh(b.source.geometry,material,b.objects.length);b.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);b.mesh.frustumCulled=false;b.mesh.castShadow=!material.emissive?.getHex();b.mesh.receiveShadow=true;
     b.objects.forEach(({mesh},i)=>b.mesh.setColorAt(i,mesh.material.color));scene.add(b.mesh);
   }
-  return {sync(){actors.forEach(a=>a.root.updateWorldMatrix(true,true));for(const b of batches.values()){b.objects.forEach(({mesh,actor},i)=>b.mesh.setMatrixAt(i,actor.root.visible?mesh.matrixWorld:hidden));b.mesh.instanceMatrix.needsUpdate=true;}}};
+  return {refreshColors(){for(const b of batches.values()){b.objects.forEach(({mesh},i)=>b.mesh.setColorAt(i,mesh.material.color));b.mesh.instanceColor.needsUpdate=true;}},sync(){actors.forEach(a=>a.root.updateWorldMatrix(true,true));for(const b of batches.values()){b.objects.forEach(({mesh,actor},i)=>b.mesh.setMatrixAt(i,actor.root.visible?mesh.matrixWorld:hidden));b.mesh.instanceMatrix.needsUpdate=true;}}};
 }
 
 export function createCrowd(scene,m){
@@ -193,20 +224,37 @@ export function createCrowd(scene,m){
   const batch=actorBatch(scene,walkers);
   return {walkers,update(t,dt){for(const p of walkers){p.root.position.z+=p.direction*p.speed*dt;if(p.root.position.z>105)p.root.position.z=-105;if(p.root.position.z<-105)p.root.position.z=105;p.animate(t+p.index,p.speed); }batch.sync();}};
 }
+export function createCar(m,color='#477d91'){
+ const root=new T.Group(),paint=m.steel.clone();paint.color.set(color);const doors=[];
+ shell(root,paint,0,.55,0,1.93,.55,4.25);shell(root,m.black,0,.34,0,1.98,.20,4.05);
+ shell(root,paint,0,1.45,0,1.75,.12,2.5);
+ for(const x of [-.79,.79])for(const z of [-1.16,1.16])shell(root,paint,x,1.12,z,.09,.60,.10);
+ for(const z of [-1.22,1.22])box(root,m.glass,0,1.17,z,1.48,.42,.045);
+ for(const side of [-1,1]){const d=joint(root,side*.91,.82,-.9);shell(d,paint,0,0,.85,.08,.36,1.8);box(d,m.glass,0,.34,.85,.045,.34,1.70);shell(d,m.chrome,side*.06,.10,1.25,.05,.055,.25);doors.push(d);}
+ for(const x of [-.38,.38]){shell(root,m.rubber,x,.79,.1,.54,.18,.75);shell(root,m.rubber,x,1.04,.43,.54,.56,.12);}
+ shell(root,m.dark,0,1.02,-.83,1.5,.18,.34);ring(root,m.chrome,-.38,1.1,-.64,.17).rotation.x=-.5;
+ for(const x of [-.7,.7]){box(root,m.white,x,.68,-2.14,.45,.09,.04);box(root,m.redLight,x,.68,2.14,.42,.08,.04);}
+ const wheels=[];for(const x of [-1,1])for(const z of [-1.3,1.3]){const w=joint(root,x,.35,z);part(w,cylinder,m.rubber,0,0,0,.35,.18,.35).rotation.z=Math.PI/2;const rim=ring(w,m.chrome,x*.1,0,0,.22);rim.rotation.y=Math.PI/2;wheels.push(w);}
+ box(root,m.cyan,0,.31,0,1.3,.035,3.1);
+ return {root,doors,wheels,paint,animate(open=0,wheel=0){doors.forEach((d,i)=>d.rotation.y=(i?1:-1)*open*1.1);wheels.forEach(w=>w.rotation.x=wheel);}};
+}
 export function createTraffic(scene,m){
-  const cars=[];
-  for(let i=0;i<7;i++){
-    const root=new T.Group(),paint=m.steel.clone();paint.color.set(['#34444d','#695747','#744747','#3d6566'][i%4]);
-    shell(root,paint,0,.7,0,1.85,.6,4.2);shell(root,paint,0,.46,0,1.95,.35,4);shell(root,m.black,0,1.15,-.05,1.65,.55,2.4);box(root,m.glass,0,1.2,-1.27,1.52,.4,.04);shell(root,paint,0,1.45,0,1.7,.11,2.45);
-    for(const x of [-.7,.7]){box(root,m.white,x,.72,-2.12,.42,.1,.04);box(root,m.redLight,x,.72,2.12,.4,.08,.04);}
-    for(const x of [-1,1])for(const z of [-1.3,1.3])part(root,cylinder,m.rubber,x,.36,z,.36,.19,.36).rotation.z=Math.PI/2;
-    box(root,m.dimcyan,0,.36,-.2,1.2,.04,3.3);
-    const flying=i>4,direction=i%2?1:-1;root.position.set(direction*3.3,flying?19+(i-5)*6:0,-45+i*30);root.rotation.y=direction>0?Math.PI:0;
-    if(flying)for(const x of [-1,1])box(root,m.cyan,x,.3,0,.12,.07,2.9);
-    cars.push({id:'car-'+i,root,direction,flying,speed:flying?13:4+i*.4,x:root.position.x,z:root.position.z,previousX:root.position.x,previousZ:root.position.z,halfWidth:1.07,halfLength:2.16,roof:1.51,cabinHalfLength:1.28,hoodHeight:1.0,vx:0,vz:0,wrapped:false});
-  }
-  const batch=actorBatch(scene,cars);
-  function advance(dt,moving=true){for(const c of cars){c.previousX=c.x;c.previousZ=c.z;c.vz=moving?c.direction*c.speed:0;c.z+=c.vz*dt;c.wrapped=false;const min=c.flying?-135:-48,max=c.flying?135:116;if(c.z<min||c.z>max){c.z=c.z<min?max:min;c.previousZ=c.z;c.wrapped=true;}c.root.position.z=c.z;}}
-  function sync(t){for(const c of cars)if(c.flying)c.root.position.y=21+Math.sin(t*.8)*.35+(c.direction+1)*3;batch.sync();}
-  return {cars,advance,sync,update(t,dt){advance(dt);sync(t);}};
+ const cars=[];
+ for(let i=0;i<10;i++){
+  const model=createCar(m,['#36596c','#806549','#71475f','#36786f','#6b7193'][i%5]),direction=i%2?1:-1,s=i*LOOP_LENGTH/10;
+  const p=loopPoint(s,direction*3.2);cars.push({...model,id:'car-'+i,direction,s,x:p.x,z:p.z,previousX:p.x,previousZ:p.z,angle:Math.atan2(-p.tx*direction,-p.tz*direction),speed:7+i%3,halfWidth:1.07,halfLength:2.16,roof:1.51,cabinHalfLength:1.28,hoodHeight:1,vx:0,vz:0,flying:false,stopTimer:0,door:0,dropCount:0,stopS:(s+direction*(30+i%3*20)+LOOP_LENGTH)%LOOP_LENGTH,nextStop:true,wheel:0});
+ }
+ const batch=actorBatch(scene,cars);let dropOff=()=>{};
+ function advance(dt,moving=true,obstacles=[]){for(const c of cars){c.previousX=c.x;c.previousZ=c.z;let speed=moving?c.speed:0;
+  const ahead=((c.stopS-c.s)*c.direction%LOOP_LENGTH+LOOP_LENGTH)%LOOP_LENGTH;
+  if(c.nextStop&&ahead<18)speed*=Math.max(.15,ahead/18);
+  if(c.nextStop&&ahead<.7){c.stopTimer=5;c.nextStop=false;}
+  if(c.stopTimer>0&&moving){c.stopTimer-=dt;speed=0;c.door=Math.min(1,c.door+dt*2);if(c.stopTimer<3.8&&c.dropCount===0){const q=loopPoint(c.s,c.direction*10.7);dropOff({...q,start:{x:c.x+Math.cos(c.angle)*1.7,z:c.z-Math.sin(c.angle)*1.7}},c);c.dropCount=1;}if(c.stopTimer<.8)c.door=Math.max(0,c.door-dt*4);if(c.stopTimer<=0){c.door=0;c.stopS=(c.stopS+c.direction*LOOP_LENGTH/4+LOOP_LENGTH)%LOOP_LENGTH;c.nextStop=true;c.dropCount=0;}}
+  if(c.stopTimer<=0){for(const other of [...cars,...obstacles]){if(other===c||other.flying||other.active===false)continue;const dx=other.x-c.x,dz=other.z-c.z,forward=-Math.sin(c.angle)*dx-Math.cos(c.angle)*dz,side=Math.abs(Math.cos(c.angle)*dx-Math.sin(c.angle)*dz);if(forward>0&&forward<8&&side<2.3)speed=Math.min(speed,Math.max(0,(forward-5)*1.2));}}
+  c.s=(c.s+c.direction*speed*dt+LOOP_LENGTH)%LOOP_LENGTH;
+  const pull=c.stopTimer>0?1:c.nextStop&&ahead<18?Math.max(0,1-ahead/18):Math.max(0,(c.door));c.lane=(c.lane??3.2)+(3.2+pull*2.5-(c.lane??3.2))*Math.min(1,dt*3);
+  const p=loopPoint(c.s,c.direction*c.lane);c.x=p.x;c.z=p.z;c.angle=Math.atan2(-p.tx*c.direction,-p.tz*c.direction);c.vx=dt>0?(c.x-c.previousX)/dt:0;c.vz=dt>0?(c.z-c.previousZ)/dt:0;c.wheel+=speed*dt/.35;
+ }}
+ function sync(){cars.forEach(c=>{c.root.position.set(c.x,0,c.z);c.root.rotation.y=c.angle;c.animate(c.door,c.wheel);});batch.sync();}
+ return {cars,advance,sync,setDropOff(fn){dropOff=fn;},update(t,dt){advance(dt);sync();}};
 }

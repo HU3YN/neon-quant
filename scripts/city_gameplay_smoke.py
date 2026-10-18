@@ -50,7 +50,7 @@ def main():
                     try:until(lambda s:s['position'][axis]>=target-.12 if positive else s['position'][axis]<=target+.12)
                     finally:page.keyboard.up(key);page.keyboard.up('Shift')
                     page.wait_for_timeout(250)
-                assert {r['model'] for r in state()['robots']}=={'human','hover','heavy','surveyor','disc'}
+                assert {r['model'] for r in state()['robots']}>={'human','hover','heavy','surveyor','disc','petal','orb','crab','hound'}
                 page.locator('#world').focus();page.keyboard.down('Space')
                 until(lambda s:s['physics']['jumps']==1)
                 peak=0
@@ -71,7 +71,7 @@ def main():
                 page.locator('#open-help').click();page.locator('#ambient-animation').uncheck();page.locator('#help-dialog [data-close]').click();page.wait_for_timeout(400)
                 # Stationary traffic still has a collision body; clear it with a running jump.
                 walk('x',-6.4)
-                parked=min((c for c in state()['vehicles'] if c['x']<0),key=lambda c:abs(c['z']-state()['position']['z']))
+                parked=min((c for c in state()['vehicles'] if -7<c['x']<-2 and -85<c['z']<65),key=lambda c:abs(c['z']-state()['position']['z']))
                 walk('z',parked['z']);walk('x',-6.3)
                 before=state()['physics'];page.locator('#world').focus();page.wait_for_timeout(200)
                 page.keyboard.down('Shift');page.keyboard.down('d');page.keyboard.press('Space')
