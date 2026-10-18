@@ -68,6 +68,14 @@ Graphics tests ran in Chromium using software rendering in the cloud. They estab
 
 Keep the console running and the PC awake for paper execution. A hidden browser tab or an open dialog stops the 3D render work; movement keys are cleared when focus is lost. Data requests and the server's paper engine operate separately from rendering. Opening a terminal or hiding the browser does not pause execution.
 
+## Startup recovery
+
+If startup stops, the loading panel now shows the failing step and the actual browser error. A mixed page/script version is detected before controls are attached. Stop the server and extract the complete update into a new folder; preserve your `.env` files and `data` folder, restart, and press Ctrl+F5. The local server reloads changed templates, but a complete update still requires a restart.
+
+**Start with reduced graphics** opens `/?graphics=safe`. This mode skips environment-reflection generation and all post-processing, disables antialiasing and shadows, and caps the longest render dimension at 1280 pixels. It keeps the city, movement and account displays. Open the normal city URL to restore the saved graphics preference. Normal Performance startup also avoids allocating unused post-processing effects. Normal rendering is capped at 2560 pixels on its longest side.
+
+`city_startup_smoke.py` checks mismatched and incomplete templates, normal startup, graphics changes, reduced startup at a 4K viewport, jump input, context-loss recovery and a failed research request. It can take a previous compiled bundle path as an optional argument to reproduce the old missing-Jump-button crash.
+
 ## Development and distribution
 
 Runtime remains Python-only. The pinned Three.js engine and application code are compiled into the committed `static/city.bundle.js`. There are no CDN requests or external art dependencies at runtime. Three.js's MIT notice ships in `static/licenses/three.txt`.
@@ -81,6 +89,7 @@ npm test
 .venv/bin/python -m pytest -q
 .venv/bin/python scripts/city_smoke.py
 .venv/bin/python scripts/city_gameplay_smoke.py
+.venv/bin/python scripts/city_startup_smoke.py
 .venv/bin/python scripts/browser_smoke.py
 ```
 

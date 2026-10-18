@@ -13,7 +13,8 @@ from .execution import PaperEngine, Store
 def create_app(engine=None, settings=None):
     settings = settings or load_settings()
     app = Flask(__name__, template_folder=str(ROOT / 'templates'), static_folder=str(ROOT / 'static'))
-    app.config.update(TRUSTED_HOSTS=['127.0.0.1', 'localhost', '[::1]'], MAX_CONTENT_LENGTH=4096,
+    # Local updates must not pair cached old HTML with a newly extracted city bundle.
+    app.config.update(TEMPLATES_AUTO_RELOAD=True, TRUSTED_HOSTS=['127.0.0.1', 'localhost', '[::1]'], MAX_CONTENT_LENGTH=4096,
                       CONTROL_TOKEN=secrets.token_urlsafe(32))
     path = ROOT / 'reports/research.json'
     report = json.loads(path.read_text()) if path.is_file() else None

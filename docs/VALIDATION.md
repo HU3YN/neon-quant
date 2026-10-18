@@ -45,3 +45,15 @@ The simulation uses a character collision body and blended knockdown animation, 
 `scripts/city_gameplay_smoke.py` also passed using actual browser controls. It measured a jump apex of **2.4125 m**, checked that holding Space does not autojump, stood in a moving car's path to observe impact/knockback/recovery, crossed a full parked car with a running jump, checked modal input isolation and the mobile jump button, and rendered High graphics. It found all four distinct street robot models. There were no JavaScript errors or trading-control POSTs; the disposable blank-key server remained unarmed with no account events. The acceptance driver accounts for Space activating a focused dialog button through normal browser keyboard behavior.
 
 A final targeted check after the edge-smoothing change rendered **High, Balanced and Performance** using the final bundle, then used an actual Playwright touch tap on the mobile Jump button. All three graphics paths, the touch jump and responsive HUD passed without context loss, JavaScript errors or control POSTs. The High screenshot was visually reviewed. The allowlisted Windows package was rebuilt with the new source and compiled assets; private environment files and account databases remain excluded.
+
+## Startup repair — October 18, 2026
+
+The reported Chrome stack (`city.bundle.js:4269:58392` from 2.1.0) resolves to `touch-jump.onclick`. The HTML lacked that control. The exact `Cannot set properties of null (setting 'onclick')` failure was reproduced with the prior bundle and a page missing the Jump button. This is a page/script mismatch, not evidence of an Alpaca or API-key problem.
+
+Version 2.1.1 enables template auto-reload in the local server, validates the city markup before attaching controls, and displays the startup stage and error. It also adds an explicit reduced-graphics startup path that avoids reflection and post-processing initialization, and avoids allocating unused effects during normal Performance startup.
+
+- **49 Python tests passed**, including a regression that updates an already-cached template and checks the next response contains the new Jump button.
+- **23 JavaScript tests passed**, including stale/incomplete markup checks and graphics-resolution limits.
+- `scripts/city_startup_smoke.py` passed in real Chromium WebGL. It reproduced the old failure, checked the new explanatory errors, started a complete install, rendered all graphics modes, started reduced graphics at a 3840×2160 viewport with a 1280-pixel render cap, verified jumping, handled context loss and displayed a failed research request's actual error. There were no uncaught browser errors or trading-control POSTs. The disposable server remained unarmed with no account events.
+
+The user's Windows installation cannot be inspected remotely. Stop its old server, extract the complete update, preserve the environment files and account data, restart, and hard-refresh Chrome. The new diagnostics identify any separate issue that remains.

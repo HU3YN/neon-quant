@@ -82,3 +82,17 @@ def test_city_bundle_and_classic_dashboard_are_local_and_available(app):
     assert 'MIT License' in c.get('/static/licenses/three.txt').text
     assert "script-src 'self'" in city.headers['Content-Security-Policy']
     assert 'unsafe-eval' not in city.headers['Content-Security-Policy']
+
+
+def test_changed_templates_reload_in_running_local_app(app, tmp_path):
+    import os
+    from jinja2 import FileSystemLoader
+    template=tmp_path/'city.html'
+    template.write_text('<body>Original city</body>')
+    app.jinja_loader=FileSystemLoader(tmp_path)
+    client=app.test_client()
+    assert 'Original city' in client.get('/').text
+    before=template.stat().st_mtime
+    template.write_text('<body><button id="touch-jump">JUMP</button></body>')
+    os.utime(template,(before+2,before+2))
+    assert 'id="touch-jump"' in client.get('/').text

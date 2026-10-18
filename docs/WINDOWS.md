@@ -70,6 +70,8 @@ For other strategy programs, give each program its own folder, `.env`, account a
 
 - Press **Ctrl+C** in the console to stop the server. Trading positions and broker orders remain on Alpaca.
 - Preserve `.env` files and the entire `data` folder when updating. Default account state is `data/paper.sqlite`; named profiles use `data/accounts/PROFILE.sqlite`. These hold account bindings, high-water marks and order intents. Deleting them removes safeguards and history.
+- “The city could not finish loading” / `Cannot set properties of null (setting 'onclick')`: the 2.1.0 script expects the new Jump button. Stop the old server console, extract the complete latest ZIP into a fresh folder, copy your `.env` files and `data` folder, run `launch.bat` there, and press **Ctrl+F5**. Do not update only `static/city.bundle.js` or leave the old server running while replacing files. Version 2.1.1 adds a clear mixed-version error and template reloading.
+- Other city startup failures: expand **Startup error** and copy its step and message. **Start with reduced graphics** skips reflections and post-processing, and limits rendering resolution; the classic dashboard remains available.
 - “Cannot bind port”: another app uses that port. Close that instance or set a different `NEON_PORT`. The app refuses to open a browser on an occupied port.
 - “Python not found”: reinstall Python 3.12 with the PATH option, then relaunch.
 - “Paper keys not configured”: check the displayed filename, exact extension and both fields, then restart. Blank local fields intentionally override process-wide keys.
