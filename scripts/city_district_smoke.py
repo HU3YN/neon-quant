@@ -28,7 +28,7 @@ window.__cityTest={
  victimDown:id=>world.crowd.walkers.find(c=>c.id===id).knock>0,
 
  fixturePerson(model){stand();punch=0;const c=world.crowd.walkers.find(c=>c.model===model&&c.state!=='worker'&&c.state!=='dormant');c.root.position.set(-10,.23,35);c.x=-10;c.z=35;c.immune=0;c.knock=0;c.state='idle';c.timer=100;place({x:-10,z:36.8});yaw=0;player.root.rotation.y=0;return c.id;},
- poseState(){return {seat:pose?.seat?.id,plate:pose?.seat?.plate.visible,jacket:jacket.color.getHexString()};},
+ poseState(){return {seat:(pose?.seat||pose?.previous?.seat)?.id,plate:(pose?.seat||pose?.previous?.seat)?.plate.visible,jacket:jacket.color.getHexString()};},
  crowdRun(seconds){for(let i=0;i<seconds*10;i++){time+=.1;world.traffic.advance(.1,true,[]);world.crowd.contactCars(world.traffic.cars);world.update(time,.1,player.root.position,true);}return world.crowd.stats();},
  recovered:id=>world.crowd.walkers.find(c=>c.id===id).knock<=0,
  inventory:()=>game.inventory,

@@ -5,6 +5,7 @@ import {humanoid,operator,streetRobot,actorBatch,createTraffic} from './characte
 import {LABS,ROAD,LOOP_LENGTH,loopPoint,buildingRect,onRoad} from './layout.js';
 import {VENUES,isDining} from './venues.js';
 import {createServices} from './services.js';
+import {createFood} from './food.js';
 import {createRiver,addAlleys} from './river.js';
 import {createElevators} from './elevators.js';
 import {createCasino} from './casino-world.js';
@@ -134,7 +135,7 @@ export function buildWorld(scene){
       for(const side of [-1,1])for(const z of [1,6]){
         const x=side*5.4;b.cylinder(m.steel,x,.65,z,.07,1.1,root);b.softBox(m.wood,x,1.24,z,2.4,.14,1.7,root);solids.push(collider(root,x,z,2.4,1.7,{maxY:1.32}));
         const c=chair(root,x,z+1.4);const p=worldPoint(root,x,.23,z+1.4),seat={id:`seat:${v.id}:${seats.length}`,venue:v.id,position:p,angle:v.angle,table:worldPoint(root,x,1.34,z),occupied:null};seats.push(seat);interactions.push({id:v.id,name:'Sit at '+v.name,type:'seat',seat,x:p.x,z:p.z,radius:1.6});
-        const plate=new T.Group();plate.position.copy(seat.table);scene.add(plate);const dish=new T.Mesh(new T.CylinderGeometry(.35,.32,.045,24),m.ceramic);plate.add(dish);const meal=new T.Mesh(new T.SphereGeometry(.26,12,8),m.amber.clone());meal.scale.y=.32;meal.position.y=.08;plate.add(meal);plate.visible=false;seat.plate=plate;
+        const plate=new T.Group();plate.position.copy(seat.table);scene.add(plate);let meal=createFood(v.menu?.find(i=>i.type==='food')||{id:'ramen'});plate.add(meal.root);plate.visible=false;seat.plate=plate;seat.setFood=item=>{meal.dispose();meal=createFood(item);plate.add(meal.root);plate.visible=true;};
       }
       if(v.id==='food'){b.cylinder(m.steel,0,13,-4,4,10,root);for(const x of [-4,4])b.cylinder(m.chrome,x,13,-1,.18,10,root);sign(root,'HOT NOODLES / 88',0,9,half+.4,15,2,{color:'#ffc68b'});}
       if(v.id==='icecream'||v.id==='dessert')for(let i=0;i<6;i++)b.sphere([m.pinkPaint,m.ceramic,m.brass][i%3],-4+i*1.6,1.4,-4,.28,root);
@@ -177,7 +178,7 @@ export function buildWorld(scene){
   }
   function skinMaterial(i){const skin=m.skin.clone();skin.color.set(['#e0b89d','#b77e5a','#744731','#4c3028','#c99578','#99684c'][i%6]);return skin;}
   // One continuous road ribbon with separate sidewalks, not overlapping coplanar slabs.
-  b.box(m.concrete,1,-.28,-10,126,.4,310);b.box(m.concrete,169,-.28,-10,178,.4,310);
+  b.box(m.concrete,-1,-.28,-10,122,.4,310);b.box(m.concrete,171,-.28,-10,174,.4,310);
   const river=createRiver(scene,b,m,solids,sign);
   function ribbon(offset,width,material,y){const vertices=[],uvs=[],indices=[],segments=400;for(let i=0;i<=segments;i++){const s=i/segments*LOOP_LENGTH;for(const d of [-width/2,width/2]){const p=loopPoint(s,offset+d);vertices.push(p.x,y,p.z);uvs.push(i/segments,(d+width/2)/width);}if(i<segments){const j=i*2;indices.push(j,j+1,j+2,j+1,j+3,j+2);}}
     const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));geo.setIndex(indices);geo.computeVertexNormals();const mesh=new T.Mesh(geo,material);mesh.receiveShadow=true;scene.add(mesh);}
@@ -195,6 +196,11 @@ export function buildWorld(scene){
   addAlleys(scene,b,m,rooms,solids,workers,sign);
   b.flush();
   const doorBatch=actorBatch(scene,doors.flatMap(d=>d.panels.map(root=>({root}))));
+  // All footprints are square and aligned to the block. Cached bounds avoid thousands
+  // of matrix inversions per second in character/vehicle physics and citizen navigation.
+  const roomBounds=rooms.map(r=>({r,b:buildingRect(r),floor:collider(r.root,0,0,r.size,r.size+3)}));
+  function insideRoom(p){return roomBounds.find(({b})=>p.x>b.minX+.25&&p.x<b.maxX-.25&&p.z>b.minZ+.25&&p.z<b.maxZ-.25)?.r||null;}
+  function groundHeight(x,z,y=0){const bank=river.ground(x,z,y);if(bank!==null)return bank;const r=insideRoom({x,z});if(r?.levels){for(let i=r.levels.length-1;i>=0;i--)if(y>=r.levels[i]-.35)return r.levels[i];}if(roomBounds.some(({floor:f})=>x>f.minX&&x<f.maxX&&z>f.minZ&&z<f.maxZ))return .23;return onRoad(x,z)?0:.23;}
   const traffic=createTraffic(scene,m);
   const crowd=createCitizens(scene,m,{rooms,workers,seats,solids,traffic,groundHeight});
   const ambient=new T.HemisphereLight('#b0cbea','#3c4855',1.1);scene.add(ambient);
@@ -203,11 +209,6 @@ export function buildWorld(scene){
   const interior=new T.PointLight('#b7d9e8',0,24,2);scene.add(interior);
   const moon=new T.Mesh(new T.SphereGeometry(4,20,16),new T.MeshBasicMaterial({color:'#d9e5e0',fog:false}));moon.position.set(130,140,-230);scene.add(moon);
   scene.fog=new T.FogExp2('#152638',.003);scene.background=new T.Color('#152638');
-  // All footprints are square and aligned to the block. Cached bounds avoid thousands
-  // of matrix inversions per second in character/vehicle physics and citizen navigation.
-  const roomBounds=rooms.map(r=>({r,b:buildingRect(r),floor:collider(r.root,0,0,r.size,r.size+3)}));
-  function insideRoom(p){return roomBounds.find(({b})=>p.x>b.minX+.25&&p.x<b.maxX-.25&&p.z>b.minZ+.25&&p.z<b.maxZ-.25)?.r||null;}
-  function groundHeight(x,z,y=0){const bank=river.ground(x,z,y);if(bank!==null)return bank;const r=insideRoom({x,z});if(r?.levels){for(let i=r.levels.length-1;i>=0;i--)if(y>=r.levels[i]-.35)return r.levels[i];}if(roomBounds.some(({floor:f})=>x>f.minX&&x<f.maxX&&z>f.minZ&&z<f.maxZ))return .23;return onRoad(x,z)?0:.23;}
   function setDay(value){const day=value==='day';scene.background.set(day?'#a9bdcc':'#152638');scene.fog.color.copy(scene.background);ambient.intensity=day?2.5:1.1;sun.intensity=day?3:1.6;sun.color.set(day?'#ffedcd':'#9bb9d7');fill.intensity=day?.4:.7;moon.visible=!day;for(let i=0;i<3;i++)m['facade'+i].emissiveIntensity=day?.07:.38;}
   return {services,river,casino,elevators,materials:m,solids,interactions,doors,screens,rooms,seats,crowd,traffic,workers,setDay,insideRoom,groundHeight,ceilingHeight:(x,z,y=0)=>{const bridge=river.ceiling(x,z,y);if(bridge!==Infinity)return bridge;const r=insideRoom({x,z});return r?.levels?(r.levels.find(f=>f>y+.5)??20.2)-.2:r?7:Infinity;},
     update(t,dt,player,animated=true){

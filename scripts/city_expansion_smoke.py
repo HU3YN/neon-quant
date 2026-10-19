@@ -55,12 +55,12 @@ def main():
     if '--graphics' in sys.argv:
      for quality in (['high'] if '--final' in sys.argv else ['balanced','high','low']):
       page.locator('#open-help').click();page.locator('#quality').select_option(quality);page.locator('#help-dialog [data-close]').click()
-      for name,x,y,z in ([('river',62,-2.7,-103)] if '--river' in sys.argv else [('street',-13,.23,33),('river',62,-2.7,-103),('apartment',219,16.03,8)]):
+      for name,x,y,z in ([('river',66,-2.7,-103)] if '--river' in sys.argv else [('street',-13,.23,33),('river',66,-2.7,-103),('apartment',219,16.03,8)]):
        page.evaluate('([x,y,z])=>__expansion.view(x,y,z)',[x,y,z])
        for k in range(8):
-        page.evaluate('(a)=>__expansion.orbit(a)',k*3.141592653589793/4);page.wait_for_timeout(250)
+        page.evaluate('(a)=>__expansion.orbit(a)',k*3.141592653589793/4);page.evaluate('()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))')
         assert not state()['contextLost'] and page.evaluate('()=>__expansion.cameraSafe()'),(quality,name,k,state()['camera'])
-       page.wait_for_timeout(1300)
+       page.evaluate('()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))')
        if name=='river':assert state()['position']['y']<-.5 and state()['camera']['y']<-.8,state()['camera']
        page.screenshot(path=str(ROOT/f'reports/expansion-{quality}-{name}.png'))
       target('casino','casino:slots');page.keyboard.press('e');page.wait_for_timeout(1200);page.screenshot(path=str(ROOT/f'reports/expansion-{quality}-slots.png'));page.keyboard.press('Space')
@@ -91,7 +91,7 @@ def main():
     target('charge','west-charge');page.evaluate("()=>__expansion.carAt('west-charge')");page.keyboard.press('e');assert state()['car']['charge']==100;print('Charging passed',flush=True)
     victim=page.evaluate('()=>__expansion.shootFixture()');page.keyboard.press('2');page.locator('#world').click(position={'x':540,'y':350});assert page.evaluate('(id)=>__expansion.crowdDown(id)',victim);page.keyboard.press('r');assert state()['combat']['reloading'];page.keyboard.press('3');assert state()['combat']['weapon']=='fists';print('Pistol hit, robot recovery and visual reload controls passed',flush=True)
     stats=step(120);audit=page.evaluate('()=>__expansion.audit()');assert stats['drops']>0 and stats['visits']>0 and audit['finite'];assert len(set(c['kind'] for c in audit['vehicles']))==5;print('Traffic/citizens:',stats,'transfers:',audit['transfers'],flush=True)
-    page.evaluate('()=>__expansion.view(62,-2.7,-103,Math.PI/2)');page.wait_for_timeout(1800);page.screenshot(path=str(ROOT/'reports/expansion-river.png'))
+    page.evaluate('()=>__expansion.view(66,-2.7,-103,Math.PI/2)');page.wait_for_timeout(1800);page.screenshot(path=str(ROOT/'reports/expansion-river.png'))
     page.evaluate('()=>__expansion.view(-13,.23,33,Math.PI/2)');page.wait_for_timeout(1800);page.screenshot(path=str(ROOT/'reports/expansion-street.png'))
     if errors:raise AssertionError(errors)
     assert not posts,posts

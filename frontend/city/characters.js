@@ -40,7 +40,8 @@ export function humanoid(m,{robot=false,jacket=null,skin=null,hair=null,trousers
     part(elbow,sphere,coat,0,0,0,.072,.072,.072);
     part(elbow,cylinder,coat,0,-.13,0,.059,.25,.059);
     part(elbow,sphere,m.skin,0,-.29,0,.052,.083,.045);
-    arms.push({pivot:arm,elbow});
+    const hand=joint(elbow,0,-.29,0);arm.traverse(o=>{o.userData.firstPersonArm=true;});
+    arms.push({pivot:arm,elbow,hand});
     const leg=joint(body,side*.108,.99,0);
     part(leg,cylinder,m.pants,0,-.20,0,.089,.39,.09);
     const knee=joint(leg,0,-.41,0);
@@ -55,7 +56,7 @@ export function humanoid(m,{robot=false,jacket=null,skin=null,hair=null,trousers
     body.position.y=fall*.24+(seated?-.2:Math.abs(Math.sin(phase))*a*.025)*(1-fall);
     body.rotation.x=-fall*Math.PI/2;
     legs.forEach((leg,i)=>{leg.pivot.rotation.x=seated?1.4:pose.airborne?.35+ i*.24:Math.sin(phase+i*Math.PI)*.55*a;leg.knee.rotation.x=seated?-1.4:pose.airborne?-.65:-Math.max(0,Math.sin(phase+i*Math.PI))*.7*a;});
-    arms.forEach((arm,i)=>{arm.pivot.rotation.x=seated?1.12:-Math.sin(phase+i*Math.PI)*.45*a;arm.pivot.rotation.z=(i?-.08:.08)*(1+fall*7+(pose.airborne?3:0));arm.elbow.rotation.x=seated?.43:.12+fall*.5;});
+    arms.forEach((arm,i)=>{arm.pivot.rotation.y=0;arm.elbow.rotation.y=arm.elbow.rotation.z=0;arm.pivot.rotation.x=seated?1.12:-Math.sin(phase+i*Math.PI)*.45*a;arm.pivot.rotation.z=(i?-.08:.08)*(1+fall*7+(pose.airborne?3:0));arm.elbow.rotation.x=seated?.43:.12+fall*.5;});
     if(pose.weapon&&pose.weapon!==3){arms.forEach((a,i)=>{a.pivot.rotation.x=pose.reload?.7:1.35;a.elbow.rotation.x=i?.3:.9;a.pivot.rotation.z=i?-.05:-.25;});}
     if(pose.bagging){arms.forEach((a,i)=>{a.pivot.rotation.x=.9+Math.sin(time*5+i*Math.PI)*.45;a.elbow.rotation.x=.6;});head.rotation.x=.2;}else head.rotation.x=0;
     if(pose.wave){arms[0].pivot.rotation.z=2;arms[0].elbow.rotation.x=1+Math.sin(time*5)*.3;}
@@ -210,7 +211,7 @@ export function actorBatch(scene,actors){
     b.mesh=new T.InstancedMesh(b.source.geometry,material,b.objects.length);b.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);b.mesh.frustumCulled=false;b.mesh.castShadow=!material.emissive?.getHex();b.mesh.receiveShadow=true;
     b.objects.forEach(({mesh},i)=>b.mesh.setColorAt(i,mesh.material.color));scene.add(b.mesh);
   }
-  return {refreshColors(){for(const b of batches.values()){b.objects.forEach(({mesh},i)=>b.mesh.setColorAt(i,mesh.material.color));b.mesh.instanceColor.needsUpdate=true;}},sync(){actors.forEach(a=>a.root.updateWorldMatrix(true,true));for(const b of batches.values()){b.objects.forEach(({mesh,actor},i)=>b.mesh.setMatrixAt(i,actor.root.visible?mesh.matrixWorld:hidden));b.mesh.instanceMatrix.needsUpdate=true;}}};
+  return {refreshColors(){for(const b of batches.values()){b.objects.forEach(({mesh},i)=>b.mesh.setColorAt(i,mesh.material.color));b.mesh.instanceColor.needsUpdate=true;}},sync(){actors.forEach(a=>a.root.updateWorldMatrix(true,true));for(const b of batches.values()){b.objects.forEach(({mesh,actor},i)=>b.mesh.setMatrixAt(i,actor.root.visible&&(!actor.firstPerson||mesh.userData.firstPersonArm)?mesh.matrixWorld:hidden));b.mesh.instanceMatrix.needsUpdate=true;}}};
 }
 
 export function createCrowd(scene,m){
@@ -229,15 +230,28 @@ export function createCrowd(scene,m){
 }
 export function createCar(m,color='#477d91',kind='sedan'){
  m={...m,glass:m.glass.clone()};m.glass.transparent=true;m.glass.opacity=.22;m.glass.depthWrite=false;
- const root=new T.Group(),paint=m.steel.clone();paint.color.set(color);const doors=[],wheels=[],passengers=[];
+ const root=new T.Group(),paint=new T.MeshPhysicalMaterial({color,metalness:.25,roughness:.3,clearcoat:.8,clearcoatRoughness:.18});const doors=[],wheels=[],passengers=[];
  const hyper=kind==='hyper',sport=hyper||kind==='sports',bus=kind==='bus',truck=kind==='truck',length=bus?8.8:truck?5.5:sport?4.8:4.25,width=bus?2.5:2,roof=bus?3:truck?2: sport?1.2:1.51;
- shell(root,m.black,0,.34,0,width,.2,length-.15);shell(root,paint,0,sport?.5:.65,0,width,sport?.4:.65,length);
+ shell(root,m.black,0,.34,0,width,.2,length-.15);
+ if(hyper){
+  // Faceted wedge body: low tapered nose, broad rear haunches, exposed carbon aero.
+  const vertices=[[-.83,.37,-2.4],[.83,.37,-2.4],[-1,.36,2.4],[1,.36,2.4],[-.78,.52,-2.4],[.78,.52,-2.4],[-.98,.78,1.65],[.98,.78,1.65],[-.90,.65,2.4],[.90,.65,2.4]];
+  const faces=[0,1,5,0,5,4,4,5,7,4,7,6,6,7,9,6,9,8,0,4,6,0,6,2,2,6,8,1,3,7,1,7,5,3,9,7,2,8,9,2,9,3,0,2,3,0,3,1];
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(faces.reduce((a,_,i)=>i%3?a:a.concat(vertices[faces[i]],vertices[faces[i+2]],vertices[faces[i+1]]),[]),3));g.computeVertexNormals();const body=new T.Mesh(g,paint);body.name='faceted-hyper-body';body.castShadow=true;root.add(body);
+  box(root,m.black,0,.34,-2.37,1.95,.07,.3);for(const side of [-1,1]){box(root,m.black,side*.99,.34,.15,.12,.08,3.8);const intake=box(root,m.black,side*.96,.66,.85,.06,.24,.65);intake.rotation.x=-.4;}
+ }else shell(root,paint,0,sport?.5:.65,0,width,sport?.4:.65,length);
  if(bus){shell(root,paint,0,2.95,0,2.5,.16,8.6);for(const side of [-1,1])for(let z=-3.5;z<=3.5;z+=1.4){shell(root,paint,side*1.2,1.9,z,.10,2,.10);box(root,m.glass,side*1.22,2,z+.6,.025,1.4,1.1);}box(root,m.glass,0,2,-4.3,2.3,1.6,.05);for(let i=0;i<6;i++){const bot=streetRobot(m,['petal','surveyor','hover'][i%3]);bot.root.position.set(i%2?.65:-.65,.8,-1.8+Math.floor(i/2)*1.7);bot.root.scale.setScalar(.6);root.add(bot.root);passengers.push(bot);shell(root,m.rubber,bot.root.position.x,.85,bot.root.position.z,.65,.2,.8);}for(const z of [-3.1,2.4]){const d=joint(root,1.27,1.7,z);box(d,paint,0,0,0,.08,2.3,1.15);box(d,m.glass,.05,.35,0,.025,1.1,1);doors.push(d);}}
  else if(truck){shell(root,paint,0,1.9,-1.2,1.9,.15,2);box(root,m.glass,0,1.5,-2.16,1.7,.6,.06);shell(root,m.black,0,.95,1.4,1.75,.08,2.3);for(const x of [-.94,.94])shell(root,paint,x,1.15,1.4,.13,.7,2.4);shell(root,paint,0,1.15,2.6,1.9,.7,.12);for(const side of [-1,1]){const d=joint(root,side*.94,1,-2.1);shell(d,paint,0,0,.8,.09,.7,1.6);box(d,m.glass,0,.55,.8,.04,.5,1.5);doors.push(d);}}
- else{shell(root,paint,0,roof-.06,.15,1.68,.12,sport?1.65:2.5);const wind=box(root,m.glass,0,roof-.28,-.85,1.52,.55,.055);wind.rotation.x=sport?-.72:0;box(root,m.glass,0,roof-.26,1,1.5,.4,.05);for(const side of [-1,1]){const d=joint(root,side*.93,.7,-.85);shell(d,paint,0,0,.78,.09,.4,1.6);box(d,m.glass,0,.28,.75,.04,.32,1.5);doors.push(d);shell(root,m.black,side*.94,.65,1.2,.08,.25,.65);}
+ else{(hyper?box:shell)(root,paint,0,roof-.06,.15,hyper?1.4:1.68,.09,sport?1.65:2.5);const wind=box(root,m.glass,0,roof-.28,-.85,1.52,.55,.055);wind.rotation.x=sport?-.72:0;box(root,m.glass,0,roof-.26,1,1.5,.4,.05);for(const side of [-1,1]){const d=joint(root,side*.93,.7,-.85);(hyper?box:shell)(d,paint,0,0,.78,.09,.4,1.6);if(hyper){const corners=[[0,.12,0],[-side*.23,.44,.18],[-side*.23,.44,1.65],[0,.12,1.9]],g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([0,1,2,0,2,3].flatMap(i=>corners[i]),3));g.computeVertexNormals();const glass=m.glass.clone();glass.side=T.DoubleSide;d.add(new T.Mesh(g,glass));}else box(d,m.glass,0,.28,.75,.04,.32,1.5);doors.push(d);shell(root,m.black,side*.94,.65,1.2,.08,.25,.65);}
   if(sport){for(const x of [-.7,.7]){shell(root,m.black,x,.98,1.85,.10,.4,.14);for(const a of [-.6,.6]){const lamp=box(root,m.white,x,.57,-2.42,.33,.035,.045);lamp.rotation.z=a;}}shell(root,hyper?m.black:paint,0,1.16,1.95,2.15,.10,.5);for(let x=-.8;x<=.8;x+=.4)shell(root,m.black,x,.35,2.35,.055,.24,.45);}
  }
  for(const x of [-width*.35,width*.35]){box(root,m.white,x,sport?.57:.8,-length/2-.025,.38,.07,.04);box(root,m.redLight,x,.7,length/2+.025,.4,.08,.04);}
+ if(hyper){
+  for(const side of [-1,1]){
+   for(const z of [-1.5,1.5]){const arch=new T.Mesh(new T.TorusGeometry(.47,.055,4,12,Math.PI),paint);arch.position.set(side*.99,.36,z);arch.rotation.y=Math.PI/2;root.add(arch);}
+   for(const [front,back] of [[[side*.94,.77,-.97],[side*.70,1.14,-.67]],[[side*.94,.77,1.08],[side*.70,1.14,.94]]]){const a=new T.Vector3(...front),b=new T.Vector3(...back),delta=b.clone().sub(a);const pillar=box(root,paint,...a.clone().add(b).multiplyScalar(.5).toArray(),.065,delta.length(),.065);pillar.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),delta.normalize());}
+  }
+ }
  const axle=bus?3.1:truck?1.8:1.5;for(const x of [-width/2,width/2])for(const z of [-axle,axle]){const w=joint(root,x,bus?.5:.36,z),r=bus?.5:.36;part(w,cylinder,m.rubber,0,0,0,r,.22,r).rotation.z=Math.PI/2;const rim=ring(w,m.chrome,Math.sign(x)*.12,0,0,r*.65);rim.rotation.y=Math.PI/2;for(let i=0;i<5;i++){const spoke=box(w,m.chrome,Math.sign(x)*.13,0,0,.02,r*1.2,.035);spoke.rotation.x=i*Math.PI/5;}wheels.push(w);}
  if(!bus){const rider=streetRobot(m,'petal');rider.root.position.set(.4,sport?.4:.57,.2);rider.root.scale.setScalar(sport?.38:.5);root.add(rider.root);passengers.push(rider);}
  box(root,m.cyan,0,.27,0,width*.7,.035,length*.75);
@@ -269,5 +283,15 @@ export function createTraffic(scene,m){
   const p=loopPoint(c.s,c.direction*c.lane);c.x=p.x;c.z=p.z;c.angle=Math.atan2(-p.tx*c.direction,-p.tz*c.direction);c.vx=dt>0?(c.x-c.previousX)/dt:0;c.vz=dt>0?(c.z-c.previousZ)/dt:0;c.wheel+=c.velocity*dt/.36;
  }}
  function sync(){cars.forEach(c=>{c.root.position.set(c.x,0,c.z);c.root.rotation.y=c.angle;c.animate(c.door,c.wheel);c.passengers[0]?.root.scale.setScalar(c.passengerVisible?c.passengerScale:0);});batch.sync();}
- return {cars,advance,sync,setDropOff(fn){dropOff=fn;},update(t,dt){advance(dt);sync();}};
+ return {cars,advance,sync,repaint(id,color){for(const c of cars)if(id==='all'||c.id===id)c.paint.color.set(color);batch.refreshColors();},setDropOff(fn){dropOff=fn;},update(t,dt){advance(dt);sync();}};
+}
+
+// Two-bone arm solver in body coordinates. Keeps held objects connected to articulated palms.
+export function reachHand(actor,index,target){
+ const {pivot,elbow}=actor.arms[index],origin=pivot.position.clone(),delta=target.clone().sub(origin),length=T.MathUtils.clamp(delta.length(),.065,.619),axis=delta.normalize();
+ const upper=.33,lower=.29,along=(upper*upper-lower*lower+length*length)/(2*length),height=Math.sqrt(Math.max(0,upper*upper-along*along));
+ const bend=new T.Vector3(index?.35:-.35,-1,.1).addScaledVector(axis,-new T.Vector3(index?.35:-.35,-1,.1).dot(axis)).normalize();
+ const jointPosition=axis.clone().multiplyScalar(along).addScaledVector(bend,height),down=new T.Vector3(0,-1,0);
+ pivot.quaternion.setFromUnitVectors(down,jointPosition.clone().normalize());
+ const forearm=axis.multiplyScalar(length).sub(jointPosition).applyQuaternion(pivot.quaternion.clone().invert()).normalize();elbow.quaternion.setFromUnitVectors(down,forearm);
 }

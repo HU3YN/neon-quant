@@ -8,6 +8,7 @@ import {FXAAShader} from 'three/addons/shaders/FXAAShader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {buildWorld} from './world.js';
 import {humanoid,actorBatch,createCar} from './characters.js';
+import {createEating} from './eating.js';
 import {createCombat} from './combat.js';
 import {PlayerCar} from './driving.js';
 import {GameState} from './game-state.js';
@@ -57,9 +58,9 @@ async function start(){
   const game=new GameState(storage),jacket=world.materials.jacket.clone();jacket.color.set(game.jacket);
   world.casino.bind(game);
   const player=humanoid(world.materials,{jacket});scene.add(player.root);player.root.position.set(-10,.23,33);
-  const car=new PlayerCar(),carModel=createCar(world.materials,'#a9d957','hyper');carModel.root.visible=false;scene.add(carModel.root);const carBatch=actorBatch(scene,[carModel]);let carWheel=0,doorTimer=0,pose=null,punch=0;
+  const car=new PlayerCar(),carModel=createCar(world.materials,game.carColor,'hyper');carModel.root.visible=false;scene.add(carModel.root);const carBatch=actorBatch(scene,[carModel]);let carWheel=0,doorTimer=0,pose=null,punch=0;
   const physics=new CharacterPhysics(-10,world.groundHeight(-10,33),33),playerBatch=actorBatch(scene,[player]);let lastImpacts=0;
-  const combat=createCombat(scene,player,world.materials,world.crowd,world.solids);world.services.bind(game,world.crowd);
+  const combat=createCombat(scene,player,world.materials,world.crowd,world.solids);world.services.bind(game,world.crowd);const eating=createEating(scene,player);const handLight=new T.PointLight('#f2e0cc',0,2.8,2);scene.add(handLight);for(const [id,color] of Object.entries(game.trafficPaint))world.traffic.repaint(id,color);
   let composer=null,bloom=null,edgeSmoothing=null;
   function createEffects(){
     if(composer||safeGraphics)return;
@@ -72,6 +73,7 @@ async function start(){
   let quality=safeGraphics?'low':readSetting('neon-city-quality','balanced'),started=false,yaw=0,pitch=.09,distance=7.2,night=true,current=null,inside=null;
   let animated=!matchMedia('(prefers-reduced-motion: reduce)').matches,time=0,last=performance.now(),frames=0,frameTime=0,lastFPS=60,adaptiveDone=false,disposed=false;
   const keys=new Set(),stick={x:0,z:0},drag={active:false,x:0,y:0,pointer:null};let touchRun=false,waypoint=world.interactions.find(i=>i.id==='aegis'&&i.type==='door');
+  let firstPerson=readSetting('neon-city-view','third')==='first',aiming=false,fireHeld=false;
   const minimap=$('minimap'),mc=minimap.getContext('2d');
   function setQuality(value,persist=true){
     quality=safeGraphics?'low':['high','balanced','low'].includes(value)?value:'balanced';
@@ -91,10 +93,12 @@ async function start(){
   startupStage='connecting city controls';
   $('ambient-animation').checked=animated;
   const modalOpen=()=>!!document.querySelector('dialog[open]');
-  function release(){keys.clear();stick.x=stick.z=0;drag.active=false;touchRun=false;physics.jumpBuffer=0;if(document.pointerLockElement===canvas)document.exitPointerLock();}
+  function release(){aiming=false;fireHeld=false;keys.clear();stick.x=stick.z=0;drag.active=false;touchRun=false;physics.jumpBuffer=0;if(document.pointerLockElement===canvas)document.exitPointerLock();}
   function openDialog(id){release();$(id).showModal();}
   document.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>button.closest('dialog').close()));
   document.querySelectorAll('dialog').forEach(dialog=>dialog.addEventListener('close',()=>{keys.clear();canvas.focus({preventScroll:true});}));
+  function toggleView(){firstPerson=!firstPerson;saveSetting('neon-city-view',firstPerson?'first':'third');$('view-toggle').textContent=firstPerson?'First person · C':'Third person · C';data.toast(firstPerson?'First person. Drag to look, or capture the mouse in Controls. Hold right mouse to aim.':'Third-person camera.');}
+  $('view-toggle').textContent=firstPerson?'First person · C':'Third person · C';$('view-toggle').onclick=toggleView;
   $('open-help').onclick=()=>openDialog('help-dialog');$('open-map').onclick=()=>openDialog('map-dialog');
   $('quality').onchange=()=>{adaptiveDone=true;$('performance-note').hidden=true;setQuality($('quality').value);};
   $('ambient-animation').onchange=()=>{animated=$('ambient-animation').checked;};
@@ -105,7 +109,7 @@ async function start(){
   function setWaypoint(id){waypoint=world.interactions.find(i=>i.id===id&&i.type==='door');if(!waypoint)return;$('objective-title').textContent='Destination: '+waypoint.name;$('objective-detail').textContent='Follow the map to the illuminated entrance.';$('map-dialog').close();data.toast('Waypoint set: '+waypoint.name);}
   document.querySelectorAll('[data-destination]').forEach(button=>button.onclick=()=>setWaypoint(button.dataset.destination));
   function place(p){physics.x=p.x;physics.z=p.z;physics.y=p.y??world.groundHeight(p.x,p.z);physics.vx=physics.vy=physics.vz=0;physics.grounded=true;physics.support=null;player.root.position.set(physics.x,physics.y,physics.z);}
-  function stand(){if(pose?.type==='elevator'){const exit=world.elevators.exit();if(!exit)return;place(exit);pose=null;return;}if(pose?.type==='casino')world.casino.leave();if(pose?.seat){pose.seat.occupied=null;pose.seat.plate.visible=false;}if(pose?.returnTo)place(pose.returnTo);pose=null;}
+  function stand(){if(eating.active){eating.stop();pose=pose?.previous||null;}if(pose?.type==='elevator'){const exit=world.elevators.exit();if(!exit)return;place(exit);pose=null;return;}if(pose?.type==='casino')world.casino.leave();if(pose?.seat){pose.seat.occupied=null;pose.seat.plate.visible=false;}if(pose?.returnTo)place(pose.returnTo);pose=null;}
   function sit(id,selected){stand();const s=selected||world.seats.filter(s=>s.venue===id&&!s.occupied).sort((a,b)=>a.position.distanceTo(player.root.position)-b.position.distanceTo(player.root.position))[0];if(!s||s.occupied)throw new Error('Every table is occupied. Try another table shortly.');s.occupied='player';const back=new T.Vector3(Math.sin(s.angle)*1.2,0,Math.cos(s.angle)*1.2).add(s.position);pose={type:'sit',seat:s,returnTo:back};place(s.position);player.root.rotation.y=s.angle;data.toast('Seated. Press E to order, or Space to stand.');}
   function drive(){
     if(!car.active)throw new Error('Summon your car from the phone first.');
@@ -114,10 +118,11 @@ async function start(){
     if(Math.hypot(physics.x-car.x,physics.z-car.z)>3.6)throw new Error('Walk to your summoned car first.');
     stand();car.driving=true;car.door=1;doorTimer=1;pose=null;yaw=car.angle;place({x:car.x,z:car.z,y:0});data.toast('WASD drive · SPACE brake · V park and get out.');
   }
-  const gameUI=createGameUI(game,{world,car,release,toast:data.toast,seat:sit,stand,dance(id){stand();pose={type:'dance'};data.toast('Dancing. Space to stop.');},rest(id){stand();const r=world.rooms.find(r=>r.id===id);pose={type:'rest',returnTo:player.root.position.clone()};place(worldPoint(r.root,4,1.18,-3));player.root.rotation.y=r.angle;data.toast('Resting. Space to get up.');},equip(){jacket.color.set(game.jacket);playerBatch.refreshColors();},spawn(){if(inside)throw new Error('Step outside before summoning your car.');car.spawn({x:physics.x,z:physics.z,angle:player.root.rotation.y},world.solids,world.traffic.cars);carModel.root.visible=true;data.toast('Your car is waiting nearby. Walk beside it and press V.');},drive,waypoint:setWaypoint});
+  const gameUI=createGameUI(game,{world,car,release,paint(target,color){game.paint(target,color);if(target==='player'){carModel.paint.color.set(color);carBatch.refreshColors();}else world.traffic.repaint(target,color);},consume(uid){if(car.driving||physics.knockdown>0||!physics.grounded||eating.active||(pose&&pose.type!=='sit'))throw new Error('Stand or sit at a table before eating.');const item=game.eat(uid);pose?.seat?.setFood(item);pose={type:'eat',previous:pose};eating.start(item);return item;},toast:data.toast,seat:sit,stand,dance(id){stand();pose={type:'dance'};data.toast('Dancing. Space to stop.');},rest(id){stand();const r=world.rooms.find(r=>r.id===id);pose={type:'rest',returnTo:player.root.position.clone()};place(worldPoint(r.root,4,1.18,-3));player.root.rotation.y=r.angle;data.toast('Resting. Space to get up.');},equip(){jacket.color.set(game.jacket);playerBatch.refreshColors();},spawn(){if(inside)throw new Error('Step outside before summoning your car.');car.spawn({x:physics.x,z:physics.z,angle:player.root.rotation.y},world.solids,world.traffic.cars);carModel.root.visible=true;data.toast('Your car is waiting nearby. Walk beside it and press V.');},drive,waypoint:setWaypoint});
   $('open-phone').onclick=()=>gameUI.phone();
   function jumpOrStand(){if(car.driving)return;if(pose)stand();else physics.jump();}
   function interact(){if(modalOpen()||!started||car.driving||physics.knockdown>0||!physics.grounded)return;
+    if(eating.active)return;
     if(pose?.seat){gameUI.open(pose.seat.venue);return;}if(!current)return;
     if(current.type==='door'){current.door.open=!current.door.open;data.toast(current.door.open?current.name+' entrance opening. Walk through the doorway.':'Door closing.');}
     else if(current.type==='moneybag'){if(world.services.collect(current.store))data.toast('180 fictional play credits collected.');}
@@ -142,9 +147,10 @@ async function start(){
     if(!started||modalOpen()||event.ctrlKey||event.metaKey||event.altKey)return;
     if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(event.code))event.preventDefault();
     if(!event.repeat&&event.code==='Space')jumpOrStand();
+    if(!event.repeat&&event.code==='KeyC')toggleView();
     if(!event.repeat&&event.code==='KeyP')gameUI.phone();
     if(!event.repeat&&event.code==='KeyV'){try{drive();}catch(e){data.toast(e.message);}}
-    if(!pose&&!car.driving){if(['Digit1','Digit2','Digit3'].includes(event.code)){combat.equip(Number(event.code.slice(-1)));data.toast(combat.weapon===3?'Fists equipped':'Left click shoot · R reload · Right drag aim');}if(event.code==='KeyR'&&!event.repeat)combat.reload();}
+    if(!pose&&!car.driving){if(['Digit1','Digit2','Digit3'].includes(event.code)){combat.equip(Number(event.code.slice(-1)));data.toast(combat.weapon===3?'Fists equipped':'Left click shoot · Hold right mouse to aim · C first person · R reload');}if(event.code==='KeyR'&&!event.repeat)combat.reload();}
     if(!event.repeat&&event.code==='KeyF'&&!pose&&!car.driving&&physics.knockdown===0&&punch===0){punch=.4;world.crowd.strike(player.root.position,player.root.rotation.y);}
     if(!event.repeat&&event.code==='KeyE')interact();
     if(!event.repeat&&event.code==='KeyM')openDialog('map-dialog');
@@ -152,13 +158,15 @@ async function start(){
   });
   addEventListener('keyup',event=>keys.delete(event.code));addEventListener('blur',release);
   document.addEventListener('visibilitychange',()=>{release();last=performance.now();});
-  canvas.addEventListener('pointerdown',event=>{if(!started||modalOpen())return;canvas.focus({preventScroll:true});if(event.button===0&&combat.weapon!==3&&!pose&&!car.driving){player.root.rotation.y=yaw;combat.shoot(player.root.position,yaw,pitch);return;}drag.active=true;drag.x=event.clientX;drag.y=event.clientY;drag.pointer=event.pointerId;canvas.setPointerCapture(event.pointerId);});
+  canvas.addEventListener('pointerdown',event=>{if(!started||modalOpen())return;canvas.focus({preventScroll:true});if(event.button===0&&combat.weapon!==3&&!pose&&!car.driving){if(event.pointerType!=='mouse')combat.shoot(camera);return;}if(event.button===2&&combat.weapon!==3&&!pose&&!car.driving)aiming=true;drag.active=true;drag.x=event.clientX;drag.y=event.clientY;drag.pointer=event.pointerId;canvas.setPointerCapture(event.pointerId);});
+  canvas.addEventListener('mousedown',event=>{if(!started||modalOpen()||pose||car.driving||combat.weapon===3||physics.knockdown>0)return;if(event.button===0){player.root.rotation.y=yaw;fireHeld=true;combat.shoot(camera);}if(event.button===2)aiming=true;});
+  addEventListener('mouseup',event=>{if(event.button===0)fireHeld=false;if(event.button===2)aiming=false;});
   canvas.addEventListener('contextmenu',event=>event.preventDefault());
-  canvas.addEventListener('pointerup',()=>{drag.active=false;});canvas.addEventListener('pointercancel',()=>{drag.active=false;});
-  document.addEventListener('pointerlockchange',()=>{drag.active=false;});
+  addEventListener('pointerup',event=>{if(event.button===2||event.buttons===0)drag.active=false;if(event.button===2)aiming=false;if(event.button===0)fireHeld=false;});canvas.addEventListener('pointercancel',()=>{drag.active=false;aiming=false;fireHeld=false;});
+  document.addEventListener('pointerlockchange',()=>{drag.active=false;if(document.pointerLockElement!==canvas){aiming=false;fireHeld=false;}});
   addEventListener('pointermove',event=>{if(!started||modalOpen())return;
     let dx=0,dy=0;if(document.pointerLockElement===canvas){dx=event.movementX;dy=event.movementY;}else if(drag.active&&event.pointerId===drag.pointer){dx=event.clientX-drag.x;dy=event.clientY-drag.y;drag.x=event.clientX;drag.y=event.clientY;}
-    yaw-=dx*.003;pitch=T.MathUtils.clamp(pitch+dy*.002,-.75,.75);
+    yaw-=dx*.003;pitch=T.MathUtils.clamp(pitch+dy*(aiming?.0012:.002),-1.25,1.25);
   });
   canvas.addEventListener('wheel',event=>{if(!started||modalOpen())return;event.preventDefault();distance=T.MathUtils.clamp(distance+event.deltaY*.004,2.6,10);},{passive:false});
   const pad=$('move-pad');let padPointer=null;
@@ -197,25 +205,36 @@ async function start(){
     player.root.position.set(physics.x,physics.y,physics.z);
     movementSpeed=Math.hypot(physics.x-old.x,physics.z-old.z)/dt;
     if(movementSpeed>.05&&!car.driving&&!pose&&physics.knockdown===0){const desired=Math.atan2(-(physics.x-old.x),-(physics.z-old.z));const difference=T.MathUtils.euclideanModulo(desired-player.root.rotation.y+Math.PI,Math.PI*2)-Math.PI;player.root.rotation.y+=difference*Math.min(1,dt*12);}
-    combat.update(dt);punch=Math.max(0,punch-dt);player.animate(time,physics.knockdown||pose||car.driving?0:movementSpeed,(pose?.type==='sit'||pose?.type==='casino'),{airborne:!physics.grounded,fall:pose?.type==='rest'?1:physics.fall,dance:pose?.type==='dance',weapon:combat.weapon,reload:combat.reloading,punch:punch>0?1-punch/.4:0});
+    if(!pose&&!car.driving&&(firstPerson||combat.weapon!==3))player.root.rotation.y=yaw;
+    punch=Math.max(0,punch-dt);player.animate(time,physics.knockdown||pose||car.driving?0:movementSpeed,(pose?.type==='sit'||pose?.type==='casino'||pose?.previous?.type==='sit'),{airborne:!physics.grounded,fall:pose?.type==='rest'?1:physics.fall,dance:pose?.type==='dance',weapon:pose?3:combat.weapon,reload:combat.reloading,punch:punch>0?1-punch/.4:0});
+    if(eating.update(dt)){pose=pose?.previous||null;}
     doorTimer=Math.max(0,doorTimer-dt);if(doorTimer===0)car.door=Math.max(0,car.door-dt*2);carWheel+=car.speed*dt/.35;carModel.root.visible=car.active;carModel.root.position.set(car.x,0,car.z);carModel.root.rotation.y=car.angle;carModel.animate(car.door,carWheel);carBatch.sync();
     if(physics.impacts>lastImpacts){lastImpacts=physics.impacts;data.toast('Vehicle impact — recovering. Time a running jump with SPACE to clear traffic.');}
     document.body.classList.toggle('casino-focus',pose?.type==='casino');
-    inside=world.update(time,dt,player.root.position,animated);world.services.update(dt,player.root.position,combat.weapon,inside);
+    inside=world.update(time,dt,player.root.position,animated);world.services.update(dt,player.root.position,pose||car.driving?3:combat.weapon,inside);
     current=interactionAt(player.root.position,world.interactions.filter(i=>i.type==='door'||i.type==='charge'||i.id===inside?.id||(i.type==='casino'&&inside?.id==='casino')));
-    look.copy(player.root.position);look.y+=(car.driving?1.9:1.45)+Math.max(0,-pitch-.15)*7.5;
+    look.copy(player.root.position);look.y+=(car.driving?1.9:1.45)+(combat.weapon===3&&!firstPerson?Math.max(0,-pitch-.15)*7.5:0);
     desiredCamera.set(look.x+Math.sin(yaw)*distance*Math.cos(pitch),look.y+distance*Math.sin(pitch)+.65,look.z+Math.cos(yaw)*distance*Math.cos(pitch));
     // Below the canal road deck, keep the orbit inside the open canal volume.
     // Otherwise a wide orbit can emerge above the bank and look through solid ground.
     if(physics.y<-.5&&physics.x>=60&&physics.x<=84){desiredCamera.x=T.MathUtils.clamp(desiredCamera.x,60.4,83.6);desiredCamera.y=Math.min(desiredCamera.y,world.ceilingHeight(physics.x,physics.z,physics.y)-.4);}
     desiredCamera.y=Math.max(world.groundHeight(desiredCamera.x,desiredCamera.z,physics.y)+.45,desiredCamera.y);
     const fraction=cameraObstruction(look,desiredCamera,world.solids);
-    temp.copy(look).lerp(desiredCamera,fraction);if(inside)temp.y=Math.min(temp.y,world.ceilingHeight(physics.x,physics.z,physics.y)-.65);camera.position.lerp(temp,1-Math.exp(-dt*14));
+    temp.copy(look).lerp(desiredCamera,fraction);if(inside)temp.y=Math.min(temp.y,world.ceilingHeight(physics.x,physics.z,physics.y)-.65);if(camera.position.distanceTo(look)>25)camera.position.copy(temp);else camera.position.lerp(temp,1-Math.exp(-dt*14));
     // Re-test the smoothed position: interpolation around a building corner must not cross its wall.
     const safeFraction=cameraObstruction(look,camera.position,world.solids);if(safeFraction<1){temp.copy(look).lerp(camera.position,safeFraction);camera.position.copy(temp);}camera.lookAt(look);
     if(pose?.type==='casino'){const s=pose.station;camera.position.copy(worldPoint(s.group,0,s.kind==='slots'?2.9:4.8,s.kind==='slots'?6.3:5.3));look.copy(worldPoint(s.group,0,s.kind==='slots'?2.1:1.3,0));camera.lookAt(look);}
+    const fpsView=firstPerson&&!car.driving&&pose?.type!=='casino'&&pose?.type!=='rest'&&physics.knockdown===0;
+    const forward=new T.Vector3(-Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
+    if(fpsView){camera.position.copy(player.root.position);camera.position.y+=1.68+player.body.position.y;look.copy(camera.position).add(forward);camera.lookAt(look);}
+    else if(aiming&&!pose&&!car.driving){look.copy(player.root.position).add(new T.Vector3(0,1.55,0));desiredCamera.copy(look).addScaledVector(forward,-2.4).add(new T.Vector3(Math.cos(yaw)*.48,.12,-Math.sin(yaw)*.48));camera.position.copy(look).lerp(desiredCamera,cameraObstruction(look,desiredCamera,world.solids));camera.lookAt(look.clone().addScaledVector(forward,40));}
+    const fov=aiming&&!pose&&!car.driving?44:fpsView?74:62;camera.fov+=(fov-camera.fov)*Math.min(1,dt*14);camera.updateProjectionMatrix();
+    handLight.position.copy(camera.position).add(new T.Vector3(.2,.25,.1));handLight.intensity=fpsView?1.4:0;
+    player.firstPerson=fpsView;combat.update(dt,camera.getWorldDirection(new T.Vector3()),!pose&&!car.driving&&physics.knockdown===0,aiming);
+    if(fireHeld&&combat.weapon===1&&!pose&&!car.driving&&!modalOpen())combat.shoot(camera);
+    document.body.classList.toggle('armed-view',combat.weapon!==3&&!pose&&!car.driving);document.body.classList.toggle('aiming',aiming);document.body.classList.toggle('hit-marker',combat.hit);
     // Hide the avatar only when a very close camera would clip through it.
-    player.root.visible=pose?.type!=='casino'&&!car.driving&&camera.position.distanceTo(look)>.85;playerBatch.sync();
+    player.root.visible=pose?.type!=='casino'&&!car.driving&&(fpsView||camera.position.distanceTo(look)>.85);playerBatch.sync();
     renderer.info.autoReset=false;renderer.info.reset();if(quality==='low'||!composer)renderer.render(scene,camera);else composer.render();renderCalls=renderer.info.render.calls;
     frames++;frameTime+=raw;uiElapsed+=dt;
     if(frameTime>2){lastFPS=Math.round(frames/frameTime);frames=0;frameTime=0;
@@ -224,7 +243,7 @@ async function start(){
     if(uiElapsed>.14){uiElapsed=0;drawMap();$('location-name').textContent=inside?inside.name:'Meridian District';
       $('location-detail').textContent=inside?'INTERIOR · '+(inside.kind?inside.kind.toUpperCase():inside.id==='aegis'?'PAPER STRATEGY LAB':inside.id==='bank'?'CAPITAL RESERVE':'RESEARCH COMPARISON'):'STREET LEVEL · FREE ROAM';
       $('sector').textContent=inside?'AUTHORIZED ACCESS / '+inside.name.toUpperCase():'SECTOR 04 / FINANCIAL QUARTER';
-      $('interaction').hidden=(!current&&!pose?.seat)||!started||car.driving||modalOpen()||physics.knockdown>0||!physics.grounded;
+      $('interaction').hidden=(!current&&!pose?.seat)||!started||car.driving||modalOpen()||physics.knockdown>0||!physics.grounded||eating.active;
       $('touch-jump').textContent=car.driving?'BRAKE':pose?'STAND':'JUMP';
       const motionLabel=car.driving?Math.round(Math.abs(car.speed)*3.6)+' KM/H · '+car.health+'% CONDITION · SPACE BRAKE':pose?.type==='elevator'?'LIFT · FLOOR '+world.elevators.active.selected+' · ↑↓ SELECT / E TRAVEL / SPACE EXIT':pose?pose.type.toUpperCase()+' / SPACE TO STAND':physics.knockdown>0?'IMPACT / GETTING UP':!physics.grounded?'AIRBORNE':physics.support?'ON VEHICLE':'SPACE / JUMP';if($('motion-state').textContent!==motionLabel)$('motion-state').textContent=motionLabel;$('motion-state').classList.toggle('impacted',physics.knockdown>0);
       if(current){$('interaction-title').textContent=current.type==='door'?(current.door.open?'Close ':'Enter ')+current.name:current.type==='venue'?'Visit '+current.name:['seat','casino','elevator','apartment','charge','moneybag'].includes(current.type)?current.name:'Inspect '+current.name+' terminal';$('interaction-detail').textContent=current.type==='door'?'SLIDING ENTRY / WALK THROUGH':current.type==='venue'?'MENU / ACTIVITIES / PLAY CREDITS':current.type==='casino'?'E SIT / PLAY ON THE TABLE':current.type==='elevator'?'E ENTER / ↑↓ FLOOR / E TRAVEL':current.type==='moneybag'?'E COLLECT / FICTIONAL CURRENCY':current.type==='charge'?'PARK NEARBY / E CHARGE':current.type==='seat'?'TAKE A SEAT / E TO ORDER':'SIGNALS / TRADES / CAPITAL';}
@@ -235,7 +254,7 @@ async function start(){
     }catch(error){startupStage='rendering the city';failStartup(error);}
   }
   // Read-only diagnostics support reproducible browser acceptance checks; no trade or movement hooks.
-  Object.defineProperty(window,'neonCity',{value:Object.freeze({snapshot:()=>({version:CITY_VERSION,combat:combat.snapshot(),services:world.services.snapshot(),casino:world.casino.snapshot(),elevator:world.elevators.snapshot(),game:gameUI.snapshot(),pose:pose?.type||null,car:{active:car.active,driving:car.driving,x:car.x,z:car.z,speed:car.speed,health:car.health,charge:car.charge,impacts:car.impacts},citizens:world.crowd.stats(),safeGraphics,postProcessing:!!composer,reflections:!!scene.environment,position:{x:player.root.position.x,y:player.root.position.y,z:player.root.position.z},physics:physics.snapshot(),robots:world.crowd.walkers.map(p=>({model:p.model,x:p.x,z:p.z,activity:p.activity,fallen:p.knock>0})),vehicles:world.traffic.cars.filter(c=>!c.flying).map(c=>({id:c.id,x:c.x,z:c.z,speed:Math.hypot(c.vx,c.vz),door:c.door})),camera:{x:camera.position.x,y:camera.position.y,z:camera.position.z},yaw,inside:inside?.id||null,interaction:current?.id||null,started,quality,fps:lastFPS,day:!night,doorStates:world.doors.map(d=>({id:d.id,open:d.open,passable:!d.collider.enabled})),data:data.state,renderCalls,geometries:renderer.info.memory.geometries,contextLost:renderer.getContext().isContextLost()})})});
+  Object.defineProperty(window,'neonCity',{value:Object.freeze({snapshot:()=>({version:CITY_VERSION,view:firstPerson?'first':'third',aiming,eating:eating.snapshot(),paint:{player:game.carColor,traffic:{...game.trafficPaint}},combat:combat.snapshot(),services:world.services.snapshot(),casino:world.casino.snapshot(),elevator:world.elevators.snapshot(),game:gameUI.snapshot(),pose:pose?.type||null,car:{active:car.active,driving:car.driving,x:car.x,z:car.z,speed:car.speed,health:car.health,charge:car.charge,impacts:car.impacts},citizens:world.crowd.stats(),safeGraphics,postProcessing:!!composer,reflections:!!scene.environment,position:{x:player.root.position.x,y:player.root.position.y,z:player.root.position.z},physics:physics.snapshot(),robots:world.crowd.walkers.map(p=>({model:p.model,x:p.x,z:p.z,activity:p.activity,fallen:p.knock>0})),vehicles:world.traffic.cars.filter(c=>!c.flying).map(c=>({id:c.id,x:c.x,z:c.z,speed:Math.hypot(c.vx,c.vz),door:c.door})),camera:{x:camera.position.x,y:camera.position.y,z:camera.position.z},yaw,inside:inside?.id||null,interaction:current?.id||null,started,quality,fps:lastFPS,day:!night,doorStates:world.doors.map(d=>({id:d.id,open:d.open,passable:!d.collider.enabled})),data:data.state,renderCalls,geometries:renderer.info.memory.geometries,contextLost:renderer.getContext().isContextLost()})})});
   camera.position.set(-10,3.2,40.2);camera.lookAt(-10,1.7,33);world.crowd.update(0,0);world.traffic.update(0,0);requestAnimationFrame(frame);
   if(startupFailed)return;startupStage='rendering the city';
   $('load-progress').style.width='100%';$('loading-message').textContent='DISTRICT ONLINE / YOUR AGENTS ARE WAITING';$('enter-city').disabled=false;

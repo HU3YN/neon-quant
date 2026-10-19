@@ -8,3 +8,7 @@
 
 /* Keep game tables visible while the player is seated; account controls remain accessible. */
 .casino-focus .objective,.casino-focus .bottom-left,.casino-focus .bottom-right,.casino-focus .control-hint,.casino-focus #interaction{display:none!important}.casino-focus #motion-state{bottom:24px}.casino-focus .research-ribbon{opacity:.5}
+
+body.armed-view .world-reticle{opacity:1;width:22px;height:22px;left:50%;top:50%;transform:translate(-50%,-50%)}body.armed-view .world-reticle:before,body.armed-view .world-reticle:after{content:"";position:absolute;background:#fff8de;box-shadow:0 0 2px #000}body.armed-view .world-reticle:before{width:16px;height:2px;left:3px;top:10px}body.armed-view .world-reticle:after{width:2px;height:16px;left:10px;top:3px}body.aiming .world-reticle{scale:.7}body.hit-marker .world-reticle:before,body.hit-marker .world-reticle:after{background:#ffb55b}#car-paint{width:90px;height:40px;vertical-align:middle;margin:10px}#paint-target{max-width:220px}
+
+body.armed-view .world-reticle i{display:none}

@@ -1,17 +1,29 @@
 # Meridian: the explorable trading district
 
-The launcher now opens a real WebGL 2, third-person city. The existing dashboard remains available at `/dashboard` and through **Dashboard** in the city header. You can freely switch between them; changing views does not arm or pause trading.
+The launcher now opens a real WebGL 2 city with first- and third-person views. The existing dashboard remains available at `/dashboard` and through **Dashboard** in the city header. You can freely switch between them; changing views does not arm or pause trading.
 
-Meridian 4.0 is a complete rounded square road loop with buildings on both sides and a canal district. Fifty-three buildings have enterable interiors: the four trading labs and forty-nine city venues. Rounded towers, service balconies, neon ribs, advertisements, illuminated crowns and recessed facades give the district a more varied skyline. All geometry, textures and music are generated locally; runtime needs no external art or audio downloads.
+Meridian 4.1 is a complete rounded square road loop with buildings on both sides and a canal district. Fifty-three buildings have enterable interiors: the four trading labs and forty-nine city venues. Rounded towers, service balconies, neon ribs, advertisements, illuminated crowns and recessed facades give the district a more varied skyline. All geometry, textures and music are generated locally; runtime needs no external art or audio downloads.
 
 ## The city wallet
 
-**PC means fictional play credits.** Your phone starts with 5,000 PC, and can refill it for free. Food, clothes, collectibles, car repairs and casino games use only this wallet. It is stored in browser local storage under `neon-meridian-play-v3`, along with inventory and your jacket. It has no connection to Alpaca, your `.env` keys, account equity, orders or trading profits. Clearing browser storage resets the city save; account data stays in the Python app's database.
+**PC means fictional play credits.** Your phone starts with 5,000 PC, and can refill it for free. Food, clothes, collectibles, car repairs and casino games use only this wallet. It is stored in browser local storage under `neon-meridian-play-v3`, along with inventory, your jacket, and individual vehicle paint colors. It has no connection to Alpaca, your `.env` keys, account equity, orders or trading profits. Clearing browser storage resets the city save; account data stays in the Python app's database.
 
+
+## First person, aiming, paint and food — 4.1
+
+Press **C** to switch first/third person, or use the view button in **Controls**. The preference is saved. Drag to look, or choose **Capture mouse** in Controls for continuous mouse look. Hold the **right mouse button** to zoom and aim at the center crosshair. Left click fires; the rifle also fires while held. R plays a reload animation. Guns follow the articulated palm; shots use the camera center and check walls from the muzzle. Cars, casino tables and resting use their dedicated cameras.
+
+Open **P → Garage / paint studio**, choose your car, an individual traffic vehicle or all traffic, choose a color, and click **Apply paint**. Paint is free and persists in this browser. Your hypercar starts orange, with a faceted wedge body, carbon splitters, side intakes, rear wing and scissor doors.
+
+Every food menu has a distinct serving: ramen with curled noodles and egg, folded gyoza, layered burgers, fries, rice/curry/miso bowls, sushi rolls, mochi, cake, gelato, sundaes, chips and a bean can. Drinks use cups: matcha has green tea over milk, boba has pearls, and mocktails have ice and citrus. Select **Eat / drink** in the venue or phone inventory: the menu closes and a short hand-to-mouth animation plays. You can eat standing or seated. Space cancels the animation; the item remains consumed once. Eating is unavailable while driving, airborne, knocked down or using another activity.
+
+These are original procedural 3D food models. Online photo-reference requests were blocked by the cloud network proxy during this update; no downloaded food photos or claims of photo matching are included. Geometry is cached and merged by material to avoid adding one draw call per noodle or rice grain.
+
+![All 19 original food and drink models under neutral review lighting](images/food-servings.png)
 
 ## Meridian 4 additions
 
-The block now has 53 enterable buildings, including compact snack markets, four fuel/charging markets and fourteen apartment buildings. Narrow service alleys include fencing, dumpsters and resting robots. A canal crosses beneath both road bridges, with five animated boats and a small robot co-op on the lower promenade. Reach the lower paths using the long ramps at the north end of the canal. Boats are scenery, not drivable vehicles.
+The block now has 53 enterable buildings, including compact snack markets, four fuel/charging markets and fourteen apartment buildings. Narrow service alleys include fencing, dumpsters and resting robots. A canal crosses beneath both road bridges, with five animated boats and a small robot co-op on the lower promenade. Walk down either sloped bank to the lower paths. Both road bridges carry the sidewalks; two additional footbridges connect the canal banks. Boats are scenery, not drivable vehicles.
 
 **Apartment lifts:** approach the LIFT sign and press E. Up/down selects floor 0–3; E closes the doors and travels. Space exits after the doors open. Each upper floor has windows, furnishings and a rest interaction. Commercial tower upper floors remain decorative.
 
@@ -23,7 +35,7 @@ The block now has 53 enterable buildings, including compact snack markets, four 
 
 Neon Dragon uses original dragon/pearl artwork, five reels and three visible rows. Five fixed paylines pay left-to-right for three or more matching symbols; dragon substitutes as wild. Three/four/five matches return 1/3/10 times the line stake (one fifth of the total stake); all-wild lines multiply that by three. Six pearls trigger an original three-respin hold feature. This is not a reproduction of a commercial slot's artwork or mathematical model. All casino credits are fictional, free to refill from the phone, and unrelated to brokerage funds.
 
-**Game combat:** 1 equips the rifle, 2 the pistol, 3 fists. Left click fires; right drag aims; R performs a visual reload with unlimited ammunition. F punches. People fall and recover; robots spark and reboot. Enter a convenience store armed and approach the clerk to trigger a six-second bagging animation; collect the bag with E for 180 PC. Each store has a 90-second cooldown. These are simple fictional game reactions, not a police/wanted system.
+**Game combat:** 1 equips the rifle, 2 the pistol, 3 fists. Left click fires; hold right mouse to zoom and aim; R performs a visual reload with unlimited ammunition. F punches. People fall and recover; robots spark and reboot. Enter a convenience store armed and approach the clerk to trigger a six-second bagging animation; collect the bag with E for 180 PC. Each store has a 90-second cooldown. These are simple fictional game reactions, not a police/wanted system.
 
 **Music:** enable the original 132 BPM club mix from the club menu and adjust volume. You can also select an audio file from your PC, including a lawfully obtained track you want to hear. It stays local, is not uploaded, and plays only while you are in the club. No Knock2 recording is bundled.
 
@@ -145,6 +157,7 @@ npm test
 .venv/bin/python scripts/city_district_smoke.py
 .venv/bin/python scripts/city_district_smoke.py --graphics
 .venv/bin/python scripts/city_startup_smoke.py
+.venv/bin/python scripts/city_experience_smoke.py
 .venv/bin/python scripts/browser_smoke.py
 ```
 
