@@ -81,10 +81,12 @@ For other strategy programs, give each program its own folder, `.env`, account a
 
 The Python application and browser workflow were tested on Linux. The `.bat` files have Windows line endings and Windows-compatible dependency wheels were checked; native Windows execution and an authenticated Alpaca account still require local verification.
 
-## Updating to Meridian 3.0
+## Updating to Meridian 4.0
 
 Stop the old console/server first. Extract the complete new ZIP into a fresh folder, then copy your configured `.env` files and entire `data` folder from the old installation. Keep each profile name and port unchanged. Run `launch.bat` from the new folder and press **Ctrl+F5** in Chrome. Do not copy the old `static`, `templates`, or `frontend` folders over the update.
 
 Use **P** for the phone, **V** to enter/exit your summoned car, **WASD** to drive, **Space** to brake, and **F** to punch. **E** opens doors and venue menus; **Space** stands up from a chair or bed. The club's music starts only when enabled in its menu. Food, shops and casino games use free fictional play credits, never your Alpaca balance.
 
 Chrome does not choose the app's graphics preset based on the PC's capabilities. The app initially uses **Balanced**, remembers manual changes, and can fall back to **Performance** when rendering is slow. Choose **Controls → Graphics** to see or change the current setting. Hardware acceleration should be enabled in Chrome.
+
+Meridian 4 adds in-world casino tables, apartment elevators, a canal district, varied vehicles and game weapons. See [CITY.md](CITY.md) for the new controls. Keep your existing `.env` files and `data` directory when updating.

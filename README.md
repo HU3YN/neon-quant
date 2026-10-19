@@ -1,10 +1,10 @@
 # Neon Quant
 
-A local Python trading research and **Alpaca paper-trading** app with an explorable third-person cyberpunk district. Explore a full square city block with 23 enterable buildings, working shops and restaurants, an arcade, casino, apartments, and a music club. Meet diverse residents, summon and drive a car, and inspect trading data in the four original labs. The original dashboard remains available through **Dashboard** in the city header.
+A local Python trading research and **Alpaca paper-trading** app with an explorable third-person cyberpunk district. Explore a full square city block with 53 enterable buildings, working shops and restaurants, an arcade, four animated casino games, multi-floor apartments with elevators, a canal, and a music club. Meet diverse residents, summon and drive a car, and inspect trading data in the four original labs. The original dashboard remains available through **Dashboard** in the city header.
 
-**City controls:** WASD to walk, drag to look, Shift to run, Space to jump or stand, E to interact, P for the phone, V to enter/exit your car, F to punch, and M for the district map. WASD drives; Space brakes. Day/night and graphics controls are in the top bar. Read [the city guide](docs/CITY.md) for controls, hardware requirements and limitations. The bundled 3D engine needs WebGL 2; Windows users do not need Node.js.
+**City controls:** WASD to walk, drag to look, Shift to run, Space to jump or stand, E to interact, P for the phone, V to enter/exit your car, F to punch, 1/2/3 for rifle/pistol/fists, R to reload, and M for the district map. WASD drives; Space brakes. Day/night and graphics controls are in the top bar. Read [the city guide](docs/CITY.md) for controls, hardware requirements and limitations. The bundled 3D engine needs WebGL 2; Windows users do not need Node.js.
 
-![Meridian 3.0, showing the expanded block map and new phone controls](docs/images/district-block.png)
+![Meridian 4.0: denser streets, four traffic lanes, and working city venues](docs/images/district-block.png)
 
 ![Inside Aegis, with ceiling machinery, the robot desk and actual research displays](docs/images/aegis-lab.png)
 

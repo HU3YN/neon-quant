@@ -1,0 +1,16 @@
+import * as T from 'three';
+import {box} from './geometry.js';
+import {cameraObstruction} from './navigation.js';
+// Fictional game props and visual effects; no ammunition inventory or broker connection.
+export function createCombat(scene,player,m,crowd,solids){
+ const mount=new T.Group();mount.position.set(.23,1.30,-.43);player.body.add(mount);const rifle=new T.Group(),pistol=new T.Group();mount.add(rifle,pistol);
+ box(rifle,m.black,0,0,-.22,.13,.16,.55);box(rifle,m.steel,0,.02,-.62,.09,.11,.38);box(rifle,m.black,0,.02,-.93,.055,.055,.25);box(rifle,m.rubber,0,-.17,-.05,.095,.24,.12).rotation.x=-.25;const mag=box(rifle,m.steel,0,-.18,-.25,.10,.25,.15);mag.rotation.x=-.15;box(rifle,m.black,0,0,.23,.12,.19,.31);box(rifle,m.chrome,0,.14,-.12,.05,.09,.18);for(let z=-.4;z>-.8;z-=.07)box(rifle,m.chrome,0,.085,z,.12,.015,.025);
+ box(pistol,m.steel,0,.03,-.13,.095,.095,.3);box(pistol,m.black,0,-.10,-.02,.085,.20,.11).rotation.x=-.15;box(pistol,m.chrome,0,.095,-.25,.025,.02,.025);
+ const flash=new T.Mesh(new T.ConeGeometry(.08,.25,6),new T.MeshBasicMaterial({color:'#ffd789',toneMapped:false}));flash.rotation.x=-Math.PI/2;mount.add(flash);
+ const trace=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]),new T.LineBasicMaterial({color:'#ffd78c',transparent:true,opacity:.6}));scene.add(trace);trace.visible=false;let weapon=3,reload=0,cooldown=0,flare=0,shots=0,reloads=0;
+ function equip(n){weapon=n;rifle.visible=n===1;pistol.visible=n===2;flash.visible=false;mount.visible=n!==3;reload=0;}
+ equip(3);
+ return {get weapon(){return weapon;},get reloading(){return reload>0;},equip,reload(){if(weapon!==3&&reload===0){reload=1.5;reloads++;}},shoot(position,angle,pitch=0){if(weapon===3||reload>0||cooldown>0)return false;cooldown=weapon===1?.12:.26;flare=.065;shots++;const from=new T.Vector3(position.x,position.y+1.35,position.z),dir=new T.Vector3(-Math.sin(angle)*Math.cos(pitch),Math.sin(-pitch)*.3,-Math.cos(angle)*Math.cos(pitch)).normalize();let length=70,target=null;
+  for(const c of crowd.walkers){if(c.state==='dormant'||!c.root.visible)continue;const center=new T.Vector3(c.x,c.root.position.y+(c.model==='disc'||c.model==='crab'?.45:1.05),c.z),delta=center.clone().sub(from),along=delta.dot(dir),radius=c.model==='heavy'?.85:.65;if(along>0&&along<length&&delta.addScaledVector(dir,-along).length()<radius&&cameraObstruction(from,center,solids,.02)>=.99){length=along;target=c;}}
+  const end=from.clone().addScaledVector(dir,length),wall=cameraObstruction(from,end,solids,.02);end.copy(from).addScaledVector(dir,length*wall);if(target&&wall>=.99)crowd.hit(target,{x:dir.x*6,y:2,z:dir.z*6});const points=trace.geometry.attributes.position;points.setXYZ(0,from.x,from.y,from.z);points.setXYZ(1,end.x,end.y,end.z);points.needsUpdate=true;trace.geometry.computeBoundingSphere();return true;},update(dt){cooldown=Math.max(0,cooldown-dt);flare=Math.max(0,flare-dt);reload=Math.max(0,reload-dt);flash.position.set(0,.02,weapon===1?-1.1:-.34);flash.visible=flare>0;trace.visible=flare>0;mount.rotation.x=reload>0?-.7*Math.sin(reload/1.5*Math.PI):flare>0?.12:0;mag.position.y=reload>0?-.18-Math.sin(reload/1.5*Math.PI)*.22:-.18;},snapshot:()=>({weapon:['','rifle','pistol','fists'][weapon],reloading:reload>0,shots,reloads})};
+}

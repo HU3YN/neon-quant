@@ -1,6 +1,6 @@
 // A continuous rounded square. No vehicle wraps, teleports, or drives through a facade.
 export const CITY_BOUNDS={minX:-51,maxX:243,minZ:-153,maxZ:135};
-export const ROAD={left:0,right:192,top:-106,bottom:86,radius:14,width:16};
+export const ROAD={left:0,right:192,top:-106,bottom:86,radius:14,width:22};
 const straight=164,arc=Math.PI*ROAD.radius/2;
 export const LOOP_LENGTH=4*(straight+arc);
 export function loopPoint(distance,offset=0){

@@ -38,9 +38,9 @@ export class CharacterPhysics {
     this.x=clamp(next.x,CITY_BOUNDS.minX,CITY_BOUNDS.maxX);this.z=clamp(next.z,CITY_BOUNDS.minZ,CITY_BOUNDS.maxZ);
     this.vy-=GRAVITY*dt;this.y+=this.vy*dt;
     // The lab roof cannot be jumped through. Avatar height includes its head.
-    const ceiling=ceilingHeight(this.x,this.z)-1.94;
+    const ceiling=ceilingHeight(this.x,this.z,oldY)-1.94;
     if(this.y>ceiling){this.y=ceiling;this.vy=Math.min(0,this.vy);}
-    let floor=groundHeight(this.x,this.z),support=null;
+    let floor=groundHeight(this.x,this.z,oldY),support=null;
     for(const c of vehicles){
       if(c.flying||c.active===false||!nearVehicle(c,this.x,this.z,PLAYER_RADIUS))continue;
       const local=localVehiclePoint(c,this.x,this.z);

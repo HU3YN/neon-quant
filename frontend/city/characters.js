@@ -56,6 +56,9 @@ export function humanoid(m,{robot=false,jacket=null,skin=null,hair=null,trousers
     body.rotation.x=-fall*Math.PI/2;
     legs.forEach((leg,i)=>{leg.pivot.rotation.x=seated?1.4:pose.airborne?.35+ i*.24:Math.sin(phase+i*Math.PI)*.55*a;leg.knee.rotation.x=seated?-1.4:pose.airborne?-.65:-Math.max(0,Math.sin(phase+i*Math.PI))*.7*a;});
     arms.forEach((arm,i)=>{arm.pivot.rotation.x=seated?1.12:-Math.sin(phase+i*Math.PI)*.45*a;arm.pivot.rotation.z=(i?-.08:.08)*(1+fall*7+(pose.airborne?3:0));arm.elbow.rotation.x=seated?.43:.12+fall*.5;});
+    if(pose.weapon&&pose.weapon!==3){arms.forEach((a,i)=>{a.pivot.rotation.x=pose.reload?.7:1.35;a.elbow.rotation.x=i?.3:.9;a.pivot.rotation.z=i?-.05:-.25;});}
+    if(pose.bagging){arms.forEach((a,i)=>{a.pivot.rotation.x=.9+Math.sin(time*5+i*Math.PI)*.45;a.elbow.rotation.x=.6;});head.rotation.x=.2;}else head.rotation.x=0;
+    if(pose.wave){arms[0].pivot.rotation.z=2;arms[0].elbow.rotation.x=1+Math.sin(time*5)*.3;}
     head.rotation.y=Math.sin(time*.6)*.025;
     if(pose.dance){body.rotation.z=Math.sin(time*4)*.13;body.position.y+=Math.abs(Math.sin(time*5))*.08;arms.forEach((a,i)=>{a.pivot.rotation.x=.7+Math.sin(time*4+i)*.8;a.pivot.rotation.z=(i?-1:1)*(.6+Math.sin(time*3)*.35);});legs.forEach((l,i)=>l.pivot.rotation.x=Math.sin(time*4+i*Math.PI)*.3);}else body.rotation.z=0;
     if(pose.punch){arms[1].pivot.rotation.x=1.7*Math.sin(pose.punch*Math.PI);arms[1].elbow.rotation.x=.1;body.rotation.y=-Math.sin(pose.punch*Math.PI)*.23;}else body.rotation.y=0;
@@ -189,7 +192,7 @@ export function streetRobot(m,kind='hover'){
     part(body,cylinder,m.amber,0,1.02,.57,.025,.4,.025).rotation.x=.7;
     animate=t=>{limbs.forEach((l,i)=>l.rotation.x=Math.sin(t*5+i*Math.PI*.7)*.3);head.rotation.y=Math.sin(t)*.25;};
   }else throw new Error('Unknown street robot: '+kind);
-  animate(0,0);return {root,body,animate,model:kind};
+  const original=animate;animate=(t,speed,seated=false,pose={})=>{body.position.y=0;original(t,speed);if(pose.dance){body.rotation.y=Math.sin(t*2)*.2;body.position.y+=Math.abs(Math.sin(t*4))*.05;limbs.forEach((l,i)=>l.rotation.z=Math.sin(t*3+i)*.25);}else body.rotation.y=0;if(pose.bagging)limbs.forEach((l,i)=>l.rotation.x=.6+Math.sin(t*5+i)*.4);};animate(0,0);return {root,body,animate,model:kind};
 }
 
 // Batch articulated actors while keeping their independent transforms and original material colours.
@@ -224,37 +227,47 @@ export function createCrowd(scene,m){
   const batch=actorBatch(scene,walkers);
   return {walkers,update(t,dt){for(const p of walkers){p.root.position.z+=p.direction*p.speed*dt;if(p.root.position.z>105)p.root.position.z=-105;if(p.root.position.z<-105)p.root.position.z=105;p.animate(t+p.index,p.speed); }batch.sync();}};
 }
-export function createCar(m,color='#477d91'){
- const root=new T.Group(),paint=m.steel.clone();paint.color.set(color);const doors=[];
- shell(root,paint,0,.55,0,1.93,.55,4.25);shell(root,m.black,0,.34,0,1.98,.20,4.05);
- shell(root,paint,0,1.45,0,1.75,.12,2.5);
- for(const x of [-.79,.79])for(const z of [-1.16,1.16])shell(root,paint,x,1.12,z,.09,.60,.10);
- for(const z of [-1.22,1.22])box(root,m.glass,0,1.17,z,1.48,.42,.045);
- for(const side of [-1,1]){const d=joint(root,side*.91,.82,-.9);shell(d,paint,0,0,.85,.08,.36,1.8);box(d,m.glass,0,.34,.85,.045,.34,1.70);shell(d,m.chrome,side*.06,.10,1.25,.05,.055,.25);doors.push(d);}
- for(const x of [-.38,.38]){shell(root,m.rubber,x,.79,.1,.54,.18,.75);shell(root,m.rubber,x,1.04,.43,.54,.56,.12);}
- shell(root,m.dark,0,1.02,-.83,1.5,.18,.34);ring(root,m.chrome,-.38,1.1,-.64,.17).rotation.x=-.5;
- for(const x of [-.7,.7]){box(root,m.white,x,.68,-2.14,.45,.09,.04);box(root,m.redLight,x,.68,2.14,.42,.08,.04);}
- const wheels=[];for(const x of [-1,1])for(const z of [-1.3,1.3]){const w=joint(root,x,.35,z);part(w,cylinder,m.rubber,0,0,0,.35,.18,.35).rotation.z=Math.PI/2;const rim=ring(w,m.chrome,x*.1,0,0,.22);rim.rotation.y=Math.PI/2;wheels.push(w);}
- box(root,m.cyan,0,.31,0,1.3,.035,3.1);
- return {root,doors,wheels,paint,animate(open=0,wheel=0){doors.forEach((d,i)=>d.rotation.y=(i?1:-1)*open*1.1);wheels.forEach(w=>w.rotation.x=wheel);}};
+export function createCar(m,color='#477d91',kind='sedan'){
+ m={...m,glass:m.glass.clone()};m.glass.transparent=true;m.glass.opacity=.22;m.glass.depthWrite=false;
+ const root=new T.Group(),paint=m.steel.clone();paint.color.set(color);const doors=[],wheels=[],passengers=[];
+ const hyper=kind==='hyper',sport=hyper||kind==='sports',bus=kind==='bus',truck=kind==='truck',length=bus?8.8:truck?5.5:sport?4.8:4.25,width=bus?2.5:2,roof=bus?3:truck?2: sport?1.2:1.51;
+ shell(root,m.black,0,.34,0,width,.2,length-.15);shell(root,paint,0,sport?.5:.65,0,width,sport?.4:.65,length);
+ if(bus){shell(root,paint,0,2.95,0,2.5,.16,8.6);for(const side of [-1,1])for(let z=-3.5;z<=3.5;z+=1.4){shell(root,paint,side*1.2,1.9,z,.10,2,.10);box(root,m.glass,side*1.22,2,z+.6,.025,1.4,1.1);}box(root,m.glass,0,2,-4.3,2.3,1.6,.05);for(let i=0;i<6;i++){const bot=streetRobot(m,['petal','surveyor','hover'][i%3]);bot.root.position.set(i%2?.65:-.65,.8,-1.8+Math.floor(i/2)*1.7);bot.root.scale.setScalar(.6);root.add(bot.root);passengers.push(bot);shell(root,m.rubber,bot.root.position.x,.85,bot.root.position.z,.65,.2,.8);}for(const z of [-3.1,2.4]){const d=joint(root,1.27,1.7,z);box(d,paint,0,0,0,.08,2.3,1.15);box(d,m.glass,.05,.35,0,.025,1.1,1);doors.push(d);}}
+ else if(truck){shell(root,paint,0,1.9,-1.2,1.9,.15,2);box(root,m.glass,0,1.5,-2.16,1.7,.6,.06);shell(root,m.black,0,.95,1.4,1.75,.08,2.3);for(const x of [-.94,.94])shell(root,paint,x,1.15,1.4,.13,.7,2.4);shell(root,paint,0,1.15,2.6,1.9,.7,.12);for(const side of [-1,1]){const d=joint(root,side*.94,1,-2.1);shell(d,paint,0,0,.8,.09,.7,1.6);box(d,m.glass,0,.55,.8,.04,.5,1.5);doors.push(d);}}
+ else{shell(root,paint,0,roof-.06,.15,1.68,.12,sport?1.65:2.5);const wind=box(root,m.glass,0,roof-.28,-.85,1.52,.55,.055);wind.rotation.x=sport?-.72:0;box(root,m.glass,0,roof-.26,1,1.5,.4,.05);for(const side of [-1,1]){const d=joint(root,side*.93,.7,-.85);shell(d,paint,0,0,.78,.09,.4,1.6);box(d,m.glass,0,.28,.75,.04,.32,1.5);doors.push(d);shell(root,m.black,side*.94,.65,1.2,.08,.25,.65);}
+  if(sport){for(const x of [-.7,.7]){shell(root,m.black,x,.98,1.85,.10,.4,.14);for(const a of [-.6,.6]){const lamp=box(root,m.white,x,.57,-2.42,.33,.035,.045);lamp.rotation.z=a;}}shell(root,hyper?m.black:paint,0,1.16,1.95,2.15,.10,.5);for(let x=-.8;x<=.8;x+=.4)shell(root,m.black,x,.35,2.35,.055,.24,.45);}
+ }
+ for(const x of [-width*.35,width*.35]){box(root,m.white,x,sport?.57:.8,-length/2-.025,.38,.07,.04);box(root,m.redLight,x,.7,length/2+.025,.4,.08,.04);}
+ const axle=bus?3.1:truck?1.8:1.5;for(const x of [-width/2,width/2])for(const z of [-axle,axle]){const w=joint(root,x,bus?.5:.36,z),r=bus?.5:.36;part(w,cylinder,m.rubber,0,0,0,r,.22,r).rotation.z=Math.PI/2;const rim=ring(w,m.chrome,Math.sign(x)*.12,0,0,r*.65);rim.rotation.y=Math.PI/2;for(let i=0;i<5;i++){const spoke=box(w,m.chrome,Math.sign(x)*.13,0,0,.02,r*1.2,.035);spoke.rotation.x=i*Math.PI/5;}wheels.push(w);}
+ if(!bus){const rider=streetRobot(m,'petal');rider.root.position.set(.4,sport?.4:.57,.2);rider.root.scale.setScalar(sport?.38:.5);root.add(rider.root);passengers.push(rider);}
+ box(root,m.cyan,0,.27,0,width*.7,.035,length*.75);
+ return {root,doors,wheels,paint,passengers,kind,passengerScale:bus?.6:sport?.38:.5,halfWidth:width/2+.08,halfLength:length/2+.05,roof,animate(open=0,wheel=0){doors.forEach((d,i)=>{if(hyper){d.rotation.z=(i?-1:1)*open*1.3;d.rotation.x=-open*.4;}else if(bus){d.position.x=1.27+open*.10;d.position.z=(i?2.4:-3.1)+open*1.25;}else d.rotation.y=(i?1:-1)*open*1.1;});wheels.forEach(w=>w.rotation.x=wheel);}};
 }
 export function createTraffic(scene,m){
- const cars=[];
- for(let i=0;i<10;i++){
-  const model=createCar(m,['#36596c','#806549','#71475f','#36786f','#6b7193'][i%5]),direction=i%2?1:-1,s=i*LOOP_LENGTH/10;
-  const p=loopPoint(s,direction*3.2);cars.push({...model,id:'car-'+i,direction,s,x:p.x,z:p.z,previousX:p.x,previousZ:p.z,angle:Math.atan2(-p.tx*direction,-p.tz*direction),speed:7+i%3,halfWidth:1.07,halfLength:2.16,roof:1.51,cabinHalfLength:1.28,hoodHeight:1,vx:0,vz:0,flying:false,stopTimer:0,door:0,dropCount:0,stopS:(s+direction*(30+i%3*20)+LOOP_LENGTH)%LOOP_LENGTH,nextStop:true,wheel:0});
+ const cars=[],kinds=['bus','sedan','truck','sports','hyper','sedan','sports','truck'];
+ for(let i=0;i<16;i++){
+  const kind=kinds[i%8],model=createCar(m,['#467f95','#d8c59e','#764b70','#58a48d','#d29448','#8491ca'][i%6],kind),direction=i%2?1:-1,s=i*LOOP_LENGTH/16,lane=kind==='hyper'||kind==='sports'?3.3:7.3;
+  const p=loopPoint(s,direction*lane);cars.push({...model,id:'car-'+i,direction,s,lane,x:p.x,z:p.z,previousX:p.x,previousZ:p.z,angle:Math.atan2(-p.tx*direction,-p.tz*direction),speed:kind==='bus'?6:kind==='truck'?7:kind==='hyper'?19:kind==='sports'?14:9+i%3,velocity:0,cabinHalfLength:kind==='bus'?4:1.2,hoodHeight:kind==='bus'?3:.85,vx:0,vz:0,flying:false,stopTimer:0,door:0,stopS:kind==='bus'?(Math.floor(s/(LOOP_LENGTH/4))*LOOP_LENGTH/4+70)%LOOP_LENGTH:(s+direction*40+LOOP_LENGTH)%LOOP_LENGTH,nextStop:kind!=='hyper',wheel:0,passengerVisible:true});
  }
- const batch=actorBatch(scene,cars);let dropOff=()=>{};
+ const batch=actorBatch(scene,cars);let dropOff=()=>null;
  function advance(dt,moving=true,obstacles=[]){for(const c of cars){c.previousX=c.x;c.previousZ=c.z;let speed=moving?c.speed:0;
   const ahead=((c.stopS-c.s)*c.direction%LOOP_LENGTH+LOOP_LENGTH)%LOOP_LENGTH;
-  if(c.nextStop&&ahead<18)speed*=Math.max(.15,ahead/18);
-  if(c.nextStop&&ahead<.7){c.stopTimer=5;c.nextStop=false;}
-  if(c.stopTimer>0&&moving){c.stopTimer-=dt;speed=0;c.door=Math.min(1,c.door+dt*2);if(c.stopTimer<3.8&&c.dropCount===0){const q=loopPoint(c.s,c.direction*10.7);dropOff({...q,start:{x:c.x+Math.cos(c.angle)*1.7,z:c.z-Math.sin(c.angle)*1.7}},c);c.dropCount=1;}if(c.stopTimer<.8)c.door=Math.max(0,c.door-dt*4);if(c.stopTimer<=0){c.door=0;c.stopS=(c.stopS+c.direction*LOOP_LENGTH/4+LOOP_LENGTH)%LOOP_LENGTH;c.nextStop=true;c.dropCount=0;}}
-  if(c.stopTimer<=0){for(const other of [...cars,...obstacles]){if(other===c||other.flying||other.active===false)continue;const dx=other.x-c.x,dz=other.z-c.z,forward=-Math.sin(c.angle)*dx-Math.cos(c.angle)*dz,side=Math.abs(Math.cos(c.angle)*dx-Math.sin(c.angle)*dz);if(forward>0&&forward<8&&side<2.3)speed=Math.min(speed,Math.max(0,(forward-5)*1.2));}}
-  c.s=(c.s+c.direction*speed*dt+LOOP_LENGTH)%LOOP_LENGTH;
-  const pull=c.stopTimer>0?1:c.nextStop&&ahead<18?Math.max(0,1-ahead/18):Math.max(0,(c.door));c.lane=(c.lane??3.2)+(3.2+pull*2.5-(c.lane??3.2))*Math.min(1,dt*3);
-  const p=loopPoint(c.s,c.direction*c.lane);c.x=p.x;c.z=p.z;c.angle=Math.atan2(-p.tx*c.direction,-p.tz*c.direction);c.vx=dt>0?(c.x-c.previousX)/dt:0;c.vz=dt>0?(c.z-c.previousZ)/dt:0;c.wheel+=speed*dt/.35;
+  let desiredLane=c.kind==='hyper'||c.kind==='sports'?3.3:7.3;
+  const leader=cars.find(o=>o!==c&&o.direction===c.direction&&Math.abs(o.lane-c.lane)<1.8&&((o.s-c.s)*c.direction+LOOP_LENGTH)%LOOP_LENGTH<22);
+  const canPass=!cars.some(o=>o!==c&&o.direction===c.direction&&o.lane<5&&Math.min((o.s-c.s+LOOP_LENGTH)%LOOP_LENGTH,(c.s-o.s+LOOP_LENGTH)%LOOP_LENGTH)<18);
+  if(leader&&leader.speed<c.speed&&canPass&&!c.passTarget)c.passTarget=leader.id;
+  if(c.passTarget){const other=cars.find(o=>o.id===c.passTarget),gap=other?((other.s-c.s)*c.direction+LOOP_LENGTH)%LOOP_LENGTH:LOOP_LENGTH/2;const passed=gap>LOOP_LENGTH/2&&LOOP_LENGTH-gap>12;const mergeClear=!cars.some(o=>o!==c&&o.direction===c.direction&&o.lane>5&&Math.min((o.s-c.s+LOOP_LENGTH)%LOOP_LENGTH,(c.s-o.s+LOOP_LENGTH)%LOOP_LENGTH)<14);if(passed&&mergeClear)c.passTarget=null;else desiredLane=3.3;}
+  if(c.nextStop&&ahead<25){speed*=Math.max(.12,ahead/25);desiredLane=9.4;}
+  if(c.nextStop&&ahead<.65){c.stopTimer=1;c.nextStop=false;c.transfer=null;c.transferred=false;}
+  if(c.stopTimer>0&&moving){speed=0;desiredLane=9.4;c.door=Math.min(1,c.door+dt*2);if(c.door>.95&&!c.transfer){const localZ=c.kind==='bus'?-3.1:0,q=loopPoint(c.s-c.direction*localZ,c.direction*13.4),spawn={x:c.x+Math.sin(c.angle)*localZ,z:c.z+Math.cos(c.angle)*localZ};c.transfer=dropOff({...q,spawn,start:{x:spawn.x+Math.cos(c.angle)*(c.halfWidth+.2),z:spawn.z-Math.sin(c.angle)*(c.halfWidth+.2)}},c);}
+   if(c.transfer?.done){c.stopTimer-=dt;if(c.stopTimer<.65)c.door=Math.max(0,c.door-dt*3);if(c.stopTimer<=0){c.door=0;c.stopS=(c.stopS+c.direction*LOOP_LENGTH/4+LOOP_LENGTH)%LOOP_LENGTH;c.nextStop=true;c.transfer=null;}}
+  }
+  if(c.stopTimer<=0){for(const other of [...cars,...obstacles]){if(other===c||other.flying||other.active===false)continue;const dx=other.x-c.x,dz=other.z-c.z,forward=-Math.sin(c.angle)*dx-Math.cos(c.angle)*dz,side=Math.abs(Math.cos(c.angle)*dx-Math.sin(c.angle)*dz),gap=c.halfLength+other.halfLength+2;if(forward>0&&forward<gap+8&&side<c.halfWidth+other.halfWidth+.4)speed=Math.min(speed,Math.max(0,(forward-gap)*1.2));}}
+  c.velocity+=Math.max(-dt*12,Math.min(dt*4,speed-c.velocity));if(c.stopTimer>0||!moving)c.velocity=0;
+  c.s=(c.s+c.direction*c.velocity*dt+LOOP_LENGTH)%LOOP_LENGTH;
+  c.lane+=(desiredLane-c.lane)*Math.min(1,dt*2);
+  const p=loopPoint(c.s,c.direction*c.lane);c.x=p.x;c.z=p.z;c.angle=Math.atan2(-p.tx*c.direction,-p.tz*c.direction);c.vx=dt>0?(c.x-c.previousX)/dt:0;c.vz=dt>0?(c.z-c.previousZ)/dt:0;c.wheel+=c.velocity*dt/.36;
  }}
- function sync(){cars.forEach(c=>{c.root.position.set(c.x,0,c.z);c.root.rotation.y=c.angle;c.animate(c.door,c.wheel);});batch.sync();}
+ function sync(){cars.forEach(c=>{c.root.position.set(c.x,0,c.z);c.root.rotation.y=c.angle;c.animate(c.door,c.wheel);c.passengers[0]?.root.scale.setScalar(c.passengerVisible?c.passengerScale:0);});batch.sync();}
  return {cars,advance,sync,setDropOff(fn){dropOff=fn;},update(t,dt){advance(dt);sync();}};
 }

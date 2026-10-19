@@ -19,7 +19,7 @@ export class Ragdoll {
    for(const n of this.nodes){const velocity=n.p.clone().sub(n.old).multiplyScalar(.985),old=n.p.clone();n.p.add(velocity);n.p.y-=18*h*h;n.old.copy(old);}
    for(let iteration=0;iteration<5;iteration++){
     for(const e of this.edges){const a=this.nodes[e.a].p,b=this.nodes[e.b].p,d=b.clone().sub(a),len=d.length();if(len>1e-5){d.multiplyScalar((len-e.length)/len*.5);a.add(d);b.sub(d);}}
-    for(const n of this.nodes){const p=moveWithCollisions(n.old,n.p.x-n.old.x,n.p.z-n.old.z,solids.filter(s=>s.enabled!==false&&s.movement!==false&&(s.maxY??Infinity)>n.p.y),n.r);n.p.x=p.x;n.p.z=p.z;const floor=groundHeight(n.p.x,n.p.z)+n.r;if(n.p.y<floor){n.p.y=floor;n.old.x+=(n.p.x-n.old.x)*.3;n.old.z+=(n.p.z-n.old.z)*.3;}}
+    for(const n of this.nodes){const p=moveWithCollisions(n.old,n.p.x-n.old.x,n.p.z-n.old.z,solids.filter(s=>s.enabled!==false&&s.movement!==false&&(s.maxY??Infinity)>n.p.y),n.r);n.p.x=p.x;n.p.z=p.z;const floor=groundHeight(n.p.x,n.p.z,n.p.y)+n.r;if(n.p.y<floor){n.p.y=floor;n.old.x+=(n.p.x-n.old.x)*.3;n.old.z+=(n.p.z-n.old.z)*.3;}}
    }
   }
  }

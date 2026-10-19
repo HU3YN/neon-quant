@@ -1,0 +1,12 @@
+import * as T from 'three';
+import {box,worldPoint,collider} from './geometry.js';
+export function createServices(scene,b,m,rooms,solids,interactions,sign){
+ const stores=[];
+ for(const r of rooms.filter(r=>r.kind==='convenience')){
+  const bag=new T.Group();bag.position.copy(worldPoint(r.root,0,1.3,-r.size/2+2.8));bag.rotation.y=r.angle;scene.add(bag);const sack=new T.Mesh(new T.SphereGeometry(.3,12,8),m.wood);sack.scale.set(1,1.4,.65);bag.add(sack);box(bag,m.brass,0,.35,0,.16,.05,.14);bag.visible=false;
+  const store={room:r,bag,phase:'idle',elapsed:0,cooldown:0,rewards:0};stores.push(store);const p=r.register;interactions.push({type:'moneybag',id:r.id,name:'Collect fictional play credits',x:p.x,y:.23,z:p.z,radius:2.4,store,disabled:true});store.interaction=interactions.at(-1);
+  if(r.station){const h=r.size/2;for(const x of [-h+3,h-3]){b.softBox(m.steel,x,1.1,h+2,1,2.1,1,r.root);b.box(m.cyan,x,1.4,h+2.54,.7,.6,.04,r.root);b.box(m.amber,x,2.3,h+2,1.1,.12,1.1,r.root);solids.push(collider(r.root,x,h+2,1,1,{maxY:2.4}));const p=worldPoint(r.root,x,.23,h+3);interactions.push({type:'charge',id:r.id,name:'Refuel / charge car · 20 PC',x:p.x,y:.23,z:p.z,radius:2.5});}sign(r.root,'ENERGY / CHARGE + FUEL',0,8,h+1,15,1.2,{color:'#b2ffbe'});}
+ }
+ let wallet=null,crowd=null;
+ return {stores,bind(game,people){wallet=game;crowd=people;},collect(store){if(store.phase!=='ready')return false;wallet.credits=Math.min(1000000,wallet.credits+180);wallet.record('Fictional store scene: collected 180 play credits');store.rewards++;store.phase='cooldown';store.cooldown=90;store.bag.visible=false;store.interaction.disabled=true;return true;},update(dt,player,weapon,inside){for(const s of stores){s.cooldown=Math.max(0,s.cooldown-dt);const clerk=crowd?.walkers.find(c=>c.venue===s.room.id&&c.role==='worker');if(s.phase==='cooldown'&&s.cooldown===0)s.phase='idle';if(s.phase==='idle'&&weapon!==3&&inside?.id===s.room.id&&Math.hypot(player.x-s.room.register.x,player.z-s.room.register.z)<5){s.phase='bagging';s.elapsed=0;}if(s.phase==='bagging'){if(clerk?.knock>0){clerk.bagging=false;continue;}s.elapsed+=dt;if(clerk)clerk.bagging=true;s.bag.visible=true;s.bag.scale.setScalar(Math.min(1,.3+s.elapsed*.12));if(s.elapsed>=6){s.phase='ready';s.interaction.disabled=false;if(clerk)clerk.bagging=false;}}}},snapshot:()=>stores.filter(s=>s.phase!=='idle').map(s=>({id:s.room.id,phase:s.phase,rewards:s.rewards}))};
+}

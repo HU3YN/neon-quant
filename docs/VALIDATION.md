@@ -76,3 +76,22 @@ The world uses procedural models and lightweight game physics. Upper tower floor
 The final camera pass tested **96 orbit positions** across the street, a road corner, Aegis and the club in Balanced, High and Performance. Camera obstruction checks passed in all three modes, with no WebGL context loss or uncaught JavaScript errors. Screenshots were reviewed, including the High skyline/interior and the 390-pixel-wide phone menu. This verifies the tested geometry and rendering paths; it cannot prove the absence of a driver-specific flicker on the user's Windows GPU.
 
 The final production bundle also passed `city_startup_smoke.py` (mixed/incomplete templates, all graphics modes, reduced startup at 4K, jumping, context loss and failed-research diagnostics) and `browser_smoke.py` (retained classic dashboard, ledger/export, account labels and desktop/mobile layout). The allowlisted Windows archive was rebuilt with all city modules, the compiled runtime and the Three.js license, excluding real environment files and account databases.
+
+
+## Dense district and in-world casino — version 4.0.0
+
+- **49 Python tests and 40 JavaScript tests passed.** Added card/deck rules, baccarat third-card decisions and commission persistence, blackjack hit/double/bust/soft-17 behavior, single-settlement protection, 5×3 slot outcomes, and vertical collision/interaction separation. Road-clearance checks cover all four lanes and stopping shoulders with bus-sized bounds.
+- The disposable Chromium expansion test exercised the four actual 3D casino stations using keyboard controls, without opening a casino dialog; inspected animated card/reel geometry; rode an apartment elevator to floor three and back; checked upper-floor movement; bought snacks; completed a clerk's bagging sequence; collected its reward once; charged a vehicle; and shot a robot and triggered reload.
+- An entrance sweep found a canal-side approach below street level. Those five frontages were rotated toward the level alleys, then the remaining entrances were checked again. Across the two passes, all **53 physical entrances** were traversed through the character collision solver. All **56 apartment floor heights** were checked, including the 14 ground floors.
+- A 120-second autonomous simulation after the activities produced **47 venue visits and 46 passenger transfers**, with finite resident positions and visible boarding/exiting actors. Counts vary with random destinations and the preceding test steps.
+- Production startup checks passed for mixed/incomplete templates, normal/high/low rendering, reduced startup at a 4K viewport, jump input, context loss, and failed-research diagnostics. Test servers used blank keys, stayed unarmed, and recorded no trading-control POSTs.
+
+The environment uses procedural game geometry and lightweight collision/ragdoll physics. Four stories are usable in the apartment buildings; commercial upper towers remain scenery. Boats are animated scenery. The slot is an original five-reel game, and the club's default track is an original synthesized mix; users can play local audio files. Native Windows GPU performance, specific audio hardware, and authenticated broker execution were not exercised by these cloud tests.
+
+
+Final graphics and audio follow-up:
+
+- Reviewed **72 orbit views** across street, upper apartment and canal locations in Balanced, High and Performance, plus focused casino views. A follow-up covered the corrected canal orbit in each mode. Bridge supports now participate in camera collision while remaining excluded from street-level vehicle and pedestrian navigation.
+- Verified the final High render after correcting the below-bridge camera volume and reducing glare. Casino focus hides peripheral HUD panels and the obstructing chair back.
+- The local-audio test caught a Content Security Policy restriction. The response now permits local `blob:` media without widening script or network access. The final test verified decoded audio, advancing playback time, and stopping on leaving the club; no browser errors or trading POSTs occurred.
+- The final code passed **49 Python tests and 40 JavaScript tests**. The extra traffic regression ensures doors stay open until the passenger transfer completes. A bridge regression checks that below-road piers do not obstruct vehicles or street navigation.

@@ -2,11 +2,30 @@
 
 The launcher now opens a real WebGL 2, third-person city. The existing dashboard remains available at `/dashboard` and through **Dashboard** in the city header. You can freely switch between them; changing views does not arm or pause trading.
 
-Meridian 3.0 is a complete rounded square road loop with buildings on both sides and a landscaped central plaza. Twenty-three buildings have enterable interiors: the four trading labs and nineteen city venues. Rounded towers, service balconies, neon ribs, advertisements, illuminated crowns and recessed facades give the district a more varied skyline. All geometry, textures and music are generated locally; runtime needs no external art or audio downloads.
+Meridian 4.0 is a complete rounded square road loop with buildings on both sides and a canal district. Fifty-three buildings have enterable interiors: the four trading labs and forty-nine city venues. Rounded towers, service balconies, neon ribs, advertisements, illuminated crowns and recessed facades give the district a more varied skyline. All geometry, textures and music are generated locally; runtime needs no external art or audio downloads.
 
 ## The city wallet
 
-**PC means fictional play credits.** Your phone starts with 5,000 PC, and can refill it for free. Food, clothes, collectibles, car repairs, slots and roulette use only this wallet. It is stored in browser local storage under `neon-meridian-play-v3`, along with inventory and your jacket. It has no connection to Alpaca, your `.env` keys, account equity, orders or trading profits. Clearing browser storage resets the city save; account data stays in the Python app's database.
+**PC means fictional play credits.** Your phone starts with 5,000 PC, and can refill it for free. Food, clothes, collectibles, car repairs and casino games use only this wallet. It is stored in browser local storage under `neon-meridian-play-v3`, along with inventory and your jacket. It has no connection to Alpaca, your `.env` keys, account equity, orders or trading profits. Clearing browser storage resets the city save; account data stays in the Python app's database.
+
+
+## Meridian 4 additions
+
+The block now has 53 enterable buildings, including compact snack markets, four fuel/charging markets and fourteen apartment buildings. Narrow service alleys include fencing, dumpsters and resting robots. A canal crosses beneath both road bridges, with five animated boats and a small robot co-op on the lower promenade. Reach the lower paths using the long ramps at the north end of the canal. Boats are scenery, not drivable vehicles.
+
+**Apartment lifts:** approach the LIFT sign and press E. Up/down selects floor 0–3; E closes the doors and travels. Space exits after the doors open. Each upper floor has windows, furnishings and a rest interaction. Commercial tower upper floors remain decorative.
+
+**Traffic:** sedans, trucks, sports cars, hypercars and buses have different speeds. Two lanes in each direction support passing and curb stops. Buses contain visible robot passengers; transfers hold the doors until a resident boards or exits. Your summoned car has a low wedge body, scissor doors, a rear wing and a diffuser. Drive with WASD; brake before V to exit. At an energy market, park nearby and press E at a charger to restore vehicle energy for 20 PC.
+
+![The original Neon Dragon cabinet, played directly inside the casino](images/casino-floor.png)
+
+**Casino:** walk to a table or the Neon Dragon cabinet and press E. Games play directly on the 3D equipment; no venue dialog opens. `[ / ]` changes the stake (10, 20, 50, 100 PC), left/right selects red/black/green or player/banker/tie, and E starts. Space leaves and settles an unfinished round. Blackjack: H hit, S stand, D double on the first two cards. Dealer stands on soft 17; natural blackjack pays 3:2; no splits or insurance. Baccarat follows third-card rules, with 5% banker commission, 8:1 tie profit, and a push for player/banker bets on a tie. European roulette has one zero: red/black return 2× including stake; green returns 36×.
+
+Neon Dragon uses original dragon/pearl artwork, five reels and three visible rows. Five fixed paylines pay left-to-right for three or more matching symbols; dragon substitutes as wild. Three/four/five matches return 1/3/10 times the line stake (one fifth of the total stake); all-wild lines multiply that by three. Six pearls trigger an original three-respin hold feature. This is not a reproduction of a commercial slot's artwork or mathematical model. All casino credits are fictional, free to refill from the phone, and unrelated to brokerage funds.
+
+**Game combat:** 1 equips the rifle, 2 the pistol, 3 fists. Left click fires; right drag aims; R performs a visual reload with unlimited ammunition. F punches. People fall and recover; robots spark and reboot. Enter a convenience store armed and approach the clerk to trigger a six-second bagging animation; collect the bag with E for 180 PC. Each store has a 90-second cooldown. These are simple fictional game reactions, not a police/wanted system.
+
+**Music:** enable the original 132 BPM club mix from the club menu and adjust volume. You can also select an audio file from your PC, including a lawfully obtained track you want to hear. It stays local, is not uploaded, and plays only while you are in the club. No Knock2 recording is bundled.
 
 ## Start and controls
 
@@ -70,7 +89,7 @@ Neon facade circuits, illuminated crowns, diagonal light ribs, communications ri
 - **Vector:** historical absolute-momentum comparison. It does not execute orders.
 - **Central Bank:** Aegis portfolio/account equity, profit and performance.
 
-The nineteen additional venues have physical doors, workers and working activities:
+The original nineteen additional venues have physical doors, workers and working activities:
 
 | Venue | Activities |
 |---|---|
@@ -83,11 +102,11 @@ The nineteen additional venues have physical doors, workers and working activiti
 | Night Market / Orbital Books / Battery Bloom | Collectibles, books and plants in your inventory |
 | Patch Bay | Repair your summoned car |
 | Pixel District | Reflex timer and four-color memory game |
-| Probability Club | Slots and red/black/green roulette with fictional credits |
+| Probability Club | In-world 5×3 slots, roulette, blackjack and baccarat with fictional credits |
 | Pulse / 2089 | Dance animation, mixed human/robot crowd, lasers, optional music and volume |
 | Skyline Residences / Arc Light Homes / Meridian Skyhome | Rest on a bed, restore energy, change owned jackets |
 
-Inside a venue, approach the central service area and press **E**. At restaurants you can order, choose an available seat, then press E again to eat from your inventory. Space stands up. Orders and clothing purchases remain available on your phone. Other purchases are inventory collectibles; they are not placeable furniture. Apartments contain furnished ground-floor rooms; upper towers are scenery.
+Inside a venue, approach the central service area and press **E**. At restaurants you can order, choose an available seat, then press E again to eat from your inventory. Space stands up. Orders and clothing purchases remain available on your phone. Other purchases are inventory collectibles; they are not placeable furniture. Apartment buildings now have a ground floor and three furnished upper stories with a moving elevator. Upper stories on commercial towers remain scenery.
 
 **Historical** mode labels adjusted-price research for 2018–August 2025. It is not a live account balance. **Paper account** mode uses the verified Alpaca account snapshot for Aegis and the bank. Sentinel and Vector continue to identify themselves as historical comparisons. With no verified connection, paper balances and charts are unavailable rather than filled with backtest values. A broken refresh marks the connection unavailable; the app does not assume trading is paused merely because the browser cannot reach the server.
 

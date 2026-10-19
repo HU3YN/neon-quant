@@ -1,5 +1,5 @@
-export const CITY_VERSION='3.0.0';
-export const CITY_SCHEMA='4';
+export const CITY_VERSION='4.0.0';
+export const CITY_SCHEMA='5';
 export function verifyMarkup(document){
   if(document.body.dataset.citySchema!==CITY_SCHEMA)throw new Error('The page and city script are from different app versions. Stop the app, extract the complete new ZIP into a new folder, copy your .env files and data folder, restart launch.bat, then press Ctrl+F5.');
   const required=['world','loading','loading-message','load-progress','enter-city','hud','minimap','quality','touch-jump','motion-state','terminal-dialog','venue-dialog','phone-dialog','open-phone','play-credits'];

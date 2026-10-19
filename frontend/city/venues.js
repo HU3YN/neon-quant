@@ -21,6 +21,19 @@ export const VENUES=[
  {id:'homes',name:'Arc Light Homes',kind:'home',x:98,z:112,angle:Math.PI,color:'#a5ccff'},
  {id:'loft',name:'Meridian Skyhome',kind:'home',x:98,z:-5,angle:0,color:'#c0e5e8',size:26},
 ];
+// Compact infill follows the existing block, preserving road and canal clearance.
+const infill=[
+ ['wire-mart','Wire Mart',-27,11.5,10,Math.PI/2],['volt-mart','Volt Stop',-27,-28.5,12,Math.PI/2],['tiny-mart','Tiny Market',-27,-67,10,Math.PI/2],
+ ['west-home','Westward Apartments',-27,68,24,Math.PI/2,'home'],['west-charge','West Charge & Go',-27,109,22,Math.PI/2,'convenience',true],
+ ['east-charge','Ion Fuel & Market',219,-100,22,-Math.PI/2,'convenience',true],['mint-mart','Mint Market',219,-51,10,-Math.PI/2],['byte-mart','Byte Bites',219,-12,10,-Math.PI/2],['orbit-mart','Orbit Express',219,28,10,-Math.PI/2],
+ ['east-home','Eastbank Living',219,83,22,-Math.PI/2,'home'],['north-home','Northlight Homes',219,-130,22,-Math.PI/2,'home'],
+ ['north-mart','Northstar Market',27,-132,22,0],['canal-mart','Canal Pantry',51,-132,14,0],['north-charge','Neon Fuel & Go',134,-132,22,0,'convenience',true],['north-rise','Rainhouse Apartments',170,-132,22,0,'home'],
+ ['inner-mart','Signal Supply',51,-80,18,Math.PI],['south-mart','Afterhours Market',51,112,14,Math.PI],['south-rise','Sunset Apartments',134,112,22,Math.PI,'home'],['south-charge','South Grid Charging',170,112,22,Math.PI,'convenience',true],['south-shop','Lantern Market',134,59,22,0],
+ ['canal-home-a','Canal House One',51,-55,18,-Math.PI/2,'home'],['canal-shop-a','Canal Corner',51,-27,18,-Math.PI/2],['canal-home-b','Canal House Two',51,1,18,-Math.PI/2,'home'],['canal-shop-b','Copper Pantry',51,29,18,-Math.PI/2],['canal-home-c','Canal House Three',51,57,18,-Math.PI/2,'home'],
+ ['inner-home-a','Atlas Apartments',133,-50,22,-Math.PI/2,'home'],['inner-shop-a','Jade Market',133,-18,22,-Math.PI/2],['inner-home-b','Kinetic Apartments',133,14,22,-Math.PI/2,'home'],
+ ['central-home','Prism Residences',98,-48,22,0,'home'],['central-shop','Midnight Convenience',98,28,20,0],
+];
+for(const [id,name,x,z,size,angle,kind='convenience',station=false] of infill)VENUES.push({id,name,x,z,size,angle,kind,station,color:kind==='home'?'#9dc8ff':'#8cf2c1',menu:kind==='convenience'?[food(id+'-chips','Crispy seaweed chips',6,'#cfb77a'),food(id+'-beans','Warm can of beans',8,'#bd704c'),food(id+'-soda','Citrus soda',5,'#8ddbd3')]:undefined});
 export const VENUE_BY_ID=Object.fromEntries(VENUES.map(v=>[v.id,v]));
 export const isDining=v=>['food','bar'].includes(v.kind);
 export function activities(v){return isDining(v)?['sit','order','eat']:v.kind==='club'?['dance','music']:v.kind==='casino'?['slots','roulette']:v.kind==='arcade'?['reaction','memory']:v.kind==='repair'?['repair']:v.kind==='home'?['rest','wardrobe']:['buy','inventory'];}

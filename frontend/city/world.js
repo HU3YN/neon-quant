@@ -4,14 +4,19 @@ import {makeMaterials,signTexture,adTexture,canvasTexture} from './materials.js'
 import {humanoid,operator,streetRobot,actorBatch,createTraffic} from './characters.js';
 import {LABS,ROAD,LOOP_LENGTH,loopPoint,buildingRect,onRoad} from './layout.js';
 import {VENUES,isDining} from './venues.js';
+import {createServices} from './services.js';
+import {createRiver,addAlleys} from './river.js';
+import {createElevators} from './elevators.js';
+import {createCasino} from './casino-world.js';
 import {createCitizens} from './citizens.js';
 
 export function buildWorld(scene){
- const m=makeMaterials(),b=new Architecture(scene),solids=[],interactions=[],doors=[],screens=[],workers=[],rooms=[],seats=[],decor=[];
+ const m=makeMaterials(),b=new Architecture(scene),solids=[],interactions=[],doors=[],screens=[],workers=[],rooms=[],seats=[],decor=[];let casino;
 
  function sign(parent,text,x,y,z,w,h,{color='#b2e5df',subtitle='',rotation=0,background='#111c25'}={}){const mat=new T.MeshBasicMaterial({map:signTexture(text,{color,subtitle,background}),toneMapped:false});const mesh=new T.Mesh(new T.PlaneGeometry(w,h),mat);mesh.position.set(x,y,z);mesh.rotation.y=rotation;parent.add(mesh);return mesh;}
  function wall(parent,x,y,z,w,h,d){b.box(m.dark,x,y,z,w,h,d,parent);solids.push(collider(parent,x,z,w,d,{minY:y-h/2,maxY:y+h/2}));}
  function chair(root,x,z,angle=0){const g=new T.Group();g.position.set(x,0,z);g.rotation.y=angle;root.add(g);b.softBox(m.rubber,0,.86,0,.85,.16,.85,g);b.softBox(m.rubber,0,1.30,.42,.8,.82,.13,g);for(const sx of [-.32,.32])for(const sz of [-.32,.32])b.cylinder(m.chrome,sx,.45,sz,.035,.8,g);return g;}
+  const elevators=createElevators(scene,b,m,solids,interactions,sign);
   function room(id,name,x,z,angle,color){
     const root=new T.Group();root.position.set(x,0,z);root.rotation.y=angle;scene.add(root);root.updateMatrixWorld(true);
     const info={id,name,root,x,z,angle,color,size:24};rooms.push(info);
@@ -105,18 +110,18 @@ export function buildWorld(scene){
     b.box(m.floor,0,.08,0,size,.3,size,root);b.box(m.sidewalk,0,.06,half+1,4.5,.32,2,root);
     wall(root,-half,3.5,0,.35,7,size);wall(root,half,3.5,0,.35,7,size);wall(root,0,3.5,-half,size,7,.35);
     for(const side of [-1,1])wall(root,side*(half+2.2)/2,3.5,half,half-2.2,7,.4);
-    b.box(m.dark,0,7.2,0,size,.4,size,root);b.box(m.steel,0,5.9,half,4.4,2.2,.4,root);
-    solids.push(collider(root,0,0,size,size,{movement:false,minY:7,maxY:7.4}));
+    if(v.kind!=='home')b.box(m.dark,0,7.2,0,size,.4,size,root);b.box(m.steel,0,5.9,half,4.4,2.2,.4,root);
+    if(v.kind!=='home')solids.push(collider(root,0,0,size,size,{movement:false,minY:7,maxY:7.4}));
     b.softBox(m.dark,0,6.8,half+1,size+1,.55,2.5,root);b.box(m.cyan,0,6.55,half+2.3,size,.10,.08,root);
     sign(root,v.name.toUpperCase(),0,5.65,half+.27,size-1,1.7,{color:v.color,subtitle:v.kind==='casino'?'FICTIONAL PLAY CREDITS / NO REAL MONEY':'MERIDIAN / OPEN ALL NIGHT'});
-    for(const side of [-1,1]){b.softBox(m.facadeShell,side*(half-3),2.9,half+.22,5.4,4.6,.15,root);b.box(m.cyan,side*(half-3),.65,half+.35,5.2,.06,.06,root);}
+    for(const side of [-1,1]){b.softBox(m.facadeShell,side*(half+2.2)/2,2.9,half+.22,half-2.4,4.6,.15,root);b.box(m.cyan,side*(half+2.2)/2,.65,half+.35,half-2.5,.06,.06,root);}
     const panels=[];for(const side of [-1,1]){const g=new T.Group();g.position.set(side*1.1,0,half);root.add(g);box(g,m.steel,0,2.35,0,2.15,4.7,.26);box(g,m.glass,0,2.7,.16,1.8,2.6,.04);box(g,m.cyan,-side*.9,2.35,.20,.06,4.4,.025);panels.push(g);}
     const dc=collider(root,0,half,4.4,.45,{door:true,maxY:4.8}),door={id:v.id,root,panels,collider:dc,open:false,fraction:0,half};solids.push(dc);doors.push(door);r.door=door;
     const entry=worldPoint(root,0,0,half+.65);r.approach=worldPoint(root,0,0,half+2.2);r.visit=worldPoint(root,4,.23,4);
     interactions.push({id:v.id,name:v.name,type:'door',x:entry.x,z:entry.z,radius:3.3,door});
-    const service=worldPoint(root,0,0,3.5);interactions.push({id:v.id,name:v.name,type:'venue',x:service.x,z:service.z,radius:5});
+    const service=worldPoint(root,0,0,3.5);if(v.kind!=='casino')interactions.push({id:v.id,name:v.name,type:'venue',x:service.x,z:service.z,radius:5});
     // Emissive fixtures sit clear of their backing faces; no coincident transparent panels.
-    for(const x of [-7,7]){b.box(m.white,x,6.9,0,.14,.06,size-3,root);b.box(m.cyan,x,3,-half+.25,.07,4,.05,root);}
+    for(const x of [-half+2,half-2]){b.box(m.white,x,6.9,0,.14,.06,size-3,root);b.box(m.cyan,x,3,-half+.25,.07,4,.05,root);}
     for(const x of [-half+.4,half-.4])b.box(m.dimcyan,x,.33,0,.07,.05,size-1,root);
     let worker;
     if(index%3===0)worker=streetRobot(m,index%2?'surveyor':'petal');
@@ -143,9 +148,8 @@ export function buildWorld(scene){
       for(let i=0;i<10;i++){const dancer=i%2?streetRobot(m,['petal','surveyor','orb','disc'][i%4]):humanoid(m,{jacket:[m.tan,m.pinkPaint,m.ceramic][i%3],skin:skinMaterial(i)});dancer.root.position.set(-6+(i%5)*3,.23,-1+Math.floor(i/5)*4);root.add(dancer.root);dancer.role='dancer';dancer.venue=v.id;workers.push(dancer);}
       sign(root,'PULSE / DANCE FLOOR',0,4.7,-half+.23,15,2,{color:v.color,subtitle:'ENTER THE FLOOR / E TO DANCE / MUSIC IS OPT-IN'});
     }else if(v.kind==='casino'){
-      b.cylinder(m.wood,-5,1,-3,2.2,.4,root);b.cylinder(m.rubber,-5,1.23,-3,2,.06,root);b.torus(m.amber,-5,1.30,-3,1.4,root,[Math.PI/2,0,0]);solids.push(collider(root,-5,-3,4.5,4.5,{maxY:1.4}));
-      for(let i=0;i<4;i++){b.softBox(m.steel,4+i%2*3,1.5,-5+Math.floor(i/2)*4,1.6,2.8,1.2,root);sign(root,'◇ ⚡ ✦',4+i%2*3,2.1,-4.34+Math.floor(i/2)*4,1.4,.8,{color:'#f7cf89'});b.box(m.pink,4+i%2*3,1,-4.33+Math.floor(i/2)*4,1.3,.07,.06,root);}
-      sign(root,'PLAY / PROBABILITY',0,4.8,-half+.23,15,2,{color:v.color,subtitle:'FICTIONAL CREDITS ONLY / SLOTS + ROULETTE'});
+      casino=createCasino(root,m,solids,interactions);
+      worker.root.position.set(0,.23,-9);
     }else if(v.kind==='arcade'){
       for(const side of [-1,1])for(let z=-6;z<=4;z+=4){b.softBox(m.steel,side*7,1.5,z,2,3,1.5,root);sign(root,side>0?'REACT':'MEMORY',side*7,2,z+.81,1.7,1.1,{color:side>0?'#7effe9':'#dca1ff'});b.box(m.pink,side*7,1.2,z+.82,1.7,.12,.35,root);}
       sign(root,'PIXEL DISTRICT',0,4.7,-half+.23,15,2,{color:v.color,subtitle:'REFLEX TEST / MEMORY SEQUENCE / E TO PLAY'});
@@ -157,6 +161,10 @@ export function buildWorld(scene){
       worker.root.position.set(-7,.23,6);b.softBox(m.wood,4,.55,-4,4,.6,6,root);b.softBox(m.ceramic,4,.94,-4,3.8,.30,5.7,root);b.softBox(m.pinkPaint,4,1.14,-6,3.5,.25,1.1,root);
       b.softBox(m.rubber,-5,.65,-3,4,.7,2,root);b.softBox(m.rubber,-5,1.2,-3.9,4,1,.25,root);solids.push(collider(root,4,-4,4,6,{maxY:1.3}),collider(root,-5,-3,4,2,{maxY:1.8}));
       b.box(m.blue,0,3.2,-half+.3,9,3.5,.1,root);sign(root,'SKYHOME / REST + RESTORE',0,5.8,-half+.4,15,1.4,{color:v.color,subtitle:'YOUR CLOTHES / YOUR CITY / YOUR TIME'});
+    }else if(v.kind==='convenience'){
+      const cz=-half+2.8;worker.root.position.set(0,.23,cz-1.2);b.softBox(m.wood,0,.7,cz,size-3,1,1.5,root);solids.push(collider(root,0,cz,size-3,1.5,{maxY:1.3}));b.box(m.black,1,1.4,cz,.8,.5,.5,root);b.box(m.cyan,1,1.5,cz+.27,.65,.24,.04,root);
+      for(const side of [-1,1])for(let zz=-half+2;zz<half-2;zz+=2.6){b.box(m.steel,side*(half-1),1.5,zz,1,2.6,2,root);for(let yy=.6;yy<2.8;yy+=.65)for(let i=0;i<3;i++)b.cylinder([m.red,m.brass,m.ceramic][i],side*(half-1),yy,zz-.6+i*.6,.14,.4,root);}
+      sign(root,'SNACKS / DRINKS / 24H',0,4,-half+.23,size-1,1.3,{color:v.color});r.clerk=worker;r.register=worldPoint(root,0,.23,cz+1.4);
     }else{
       b.softBox(m.wood,0,.7,-5,11,1,2,root);solids.push(collider(root,0,-5,11,2,{maxY:1.3}));
       for(const side of [-1,1])for(let z=-6;z<=4;z+=4){b.box(m.wood,side*8,1.4,z,1.6,2.6,2.5,root);for(let i=0;i<3;i++)b.softBox([m.pinkPaint,m.brass,m.ceramic][i],side*7.2,.7+i*.75,z,.45,.5,1.5,root);}
@@ -165,24 +173,26 @@ export function buildWorld(scene){
     }
     for(const side of [-1,1]){b.softBox(m.steel,side*(half-2),.65,half+1.6,1.2,1.2,1.1,root);b.sphere(m.dimcyan,side*(half-2),1.7,half+1.6,.85,root,[.7,1.2,.7]);}
     if(index%3===0){b.softBox(m.red,half-2,1.6,half+1.6,1.4,3,1.2,root);sign(root,'DRINKS',half-2,2.1,half+2.23,1.15,.7,{color:'#adffff'});for(let i=0;i<3;i++)b.box(m.cyan,half-2,1+i*.23,half+2.22,1,.08,.04,root);}
-    tower(r,index+4);return r;
+    if(v.kind==='home')elevators.add(r);else tower(r,index+4);return r;
   }
   function skinMaterial(i){const skin=m.skin.clone();skin.color.set(['#e0b89d','#b77e5a','#744731','#4c3028','#c99578','#99684c'][i%6]);return skin;}
   // One continuous road ribbon with separate sidewalks, not overlapping coplanar slabs.
-  b.box(m.concrete,96,-.28,-10,315,.4,310);
+  b.box(m.concrete,1,-.28,-10,126,.4,310);b.box(m.concrete,169,-.28,-10,178,.4,310);
+  const river=createRiver(scene,b,m,solids,sign);
   function ribbon(offset,width,material,y){const vertices=[],uvs=[],indices=[],segments=400;for(let i=0;i<=segments;i++){const s=i/segments*LOOP_LENGTH;for(const d of [-width/2,width/2]){const p=loopPoint(s,offset+d);vertices.push(p.x,y,p.z);uvs.push(i/segments,(d+width/2)/width);}if(i<segments){const j=i*2;indices.push(j,j+1,j+2,j+1,j+3,j+2);}}
     const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));geo.setIndex(indices);geo.computeVertexNormals();const mesh=new T.Mesh(geo,material);mesh.receiveShadow=true;scene.add(mesh);}
-  ribbon(0,16,m.road,.01);for(const side of [-1,1]){ribbon(side*10.7,5.3,m.sidewalk,.22);ribbon(side*8.1,.12,m.amber,.235);}
+  ribbon(0,22,m.road,.01);for(const side of [-1,1]){ribbon(side*13.4,4.6,m.sidewalk,.22);ribbon(side*11.1,.12,m.amber,.235);}
   for(let s=0;s<LOOP_LENGTH;s+=8){const p=loopPoint(s);b.box(m.brass,p.x,.025,p.z,.1,.015,3,null,[0,Math.atan2(-p.tx,-p.tz),0]);}
+  for(let s=0;s<LOOP_LENGTH;s+=8)for(const offset of [-5.3,5.3]){const p=loopPoint(s,offset);b.box(m.ceramic,p.x,.03,p.z,.08,.015,3,null,[0,Math.atan2(-p.tx,-p.tz),0]);}
   for(let i=0;i<4;i++){const s=i*LOOP_LENGTH/4+70;for(let k=-7;k<=7;k+=2){const p=loopPoint(s,k);b.box(m.ceramic,p.x,.035,p.z,1,.02,3,null,[0,Math.atan2(-p.tx,-p.tz),0]);}}
+  for(let i=0;i<4;i++){const p=loopPoint(i*LOOP_LENGTH/4+70,-13.8),g=new T.Group();g.position.set(p.x,0,p.z);g.rotation.y=Math.atan2(-p.tx,-p.tz);scene.add(g);b.softBox(m.steel,0,2.8,0,2.4,.2,5,g);b.box(m.cyan,1.1,2.6,0,.05,.06,4.8,g);b.box(m.rubber,0,.75,0,.6,.16,3.8,g);for(const z of [-2,2])b.cylinder(m.chrome,0,1.4,z,.05,2.8,g);sign(g,'TRANSIT / 04',0,2,2.15,2,.5,{color:'#a4f6e4'});}
   for(const v of LABS){const r=room(v.id,v.name,v.x,v.z,v.angle,v.color);tower(r,rooms.length-1);}
   VENUES.forEach(venue);
-  // An accessible landscaped interior, with rounded plazas and high-tech public furniture.
-  b.cylinder(m.sidewalk,98,.08,25,26,.28);b.cylinder(m.steel,98,.30,25,8,.35);b.cylinder(m.blue,98,.51,25,7.7,.05);b.torus(m.cyan,98,.58,25,7.8,null,[Math.PI/2,0,0]);
-  for(let i=0;i<12;i++){const a=i*Math.PI/6,x=98+Math.cos(a)*20,z=25+Math.sin(a)*20;b.cylinder(m.dark,x,.75,z,.55,1.4);b.sphere(m.dimcyan,x,2.5,z,1.7,null,[1,1.5,1]);b.cylinder(m.chrome,x,1.5,z,.09,2);}
-  for(let s=0;s<LOOP_LENGTH;s+=25)for(const side of [-1,1]){const p=loopPoint(s,side*12.4);b.cylinder(m.steel,p.x,3.5,p.z,.09,7);b.sphere(m.white,p.x,7,p.z,.20);b.torus(side>0?m.pink:m.cyan,p.x,6.6,p.z,.45);}
+  for(let s=0;s<LOOP_LENGTH;s+=25)for(const side of [-1,1]){const p=loopPoint(s,side*14.8);b.cylinder(m.steel,p.x,3.5,p.z,.09,7);b.sphere(m.white,p.x,7,p.z,.20);b.torus(side>0?m.pink:m.cyan,p.x,6.6,p.z,.45);}
   // Peripheral skyline stays beyond every road and playable building footprint.
   for(let i=0;i<20;i++){const side=i%2?-1:1,x=side<0?-63:257,z=-145+(i>>1)*31,h=55+(i%4)*17;b.softBox(m['facade'+i%3],x,h/2,z,17,h,20);for(let y=10;y<h;y+=10)b.box(i%2?m.cyan:m.pink,x,y,z+10.1,15,.08,.06);}
+  const services=createServices(scene,b,m,rooms,solids,interactions,sign);
+  addAlleys(scene,b,m,rooms,solids,workers,sign);
   b.flush();
   const doorBatch=actorBatch(scene,doors.flatMap(d=>d.panels.map(root=>({root}))));
   const traffic=createTraffic(scene,m);
@@ -197,15 +207,15 @@ export function buildWorld(scene){
   // of matrix inversions per second in character/vehicle physics and citizen navigation.
   const roomBounds=rooms.map(r=>({r,b:buildingRect(r),floor:collider(r.root,0,0,r.size,r.size+3)}));
   function insideRoom(p){return roomBounds.find(({b})=>p.x>b.minX+.25&&p.x<b.maxX-.25&&p.z>b.minZ+.25&&p.z<b.maxZ-.25)?.r||null;}
-  function groundHeight(x,z){if(roomBounds.some(({floor:f})=>x>f.minX&&x<f.maxX&&z>f.minZ&&z<f.maxZ))return .23;return onRoad(x,z)?0:.23;}
+  function groundHeight(x,z,y=0){const bank=river.ground(x,z,y);if(bank!==null)return bank;const r=insideRoom({x,z});if(r?.levels){for(let i=r.levels.length-1;i>=0;i--)if(y>=r.levels[i]-.35)return r.levels[i];}if(roomBounds.some(({floor:f})=>x>f.minX&&x<f.maxX&&z>f.minZ&&z<f.maxZ))return .23;return onRoad(x,z)?0:.23;}
   function setDay(value){const day=value==='day';scene.background.set(day?'#a9bdcc':'#152638');scene.fog.color.copy(scene.background);ambient.intensity=day?2.5:1.1;sun.intensity=day?3:1.6;sun.color.set(day?'#ffedcd':'#9bb9d7');fill.intensity=day?.4:.7;moon.visible=!day;for(let i=0;i<3;i++)m['facade'+i].emissiveIntensity=day?.07:.38;}
-  return {materials:m,solids,interactions,doors,screens,rooms,seats,crowd,traffic,workers,setDay,insideRoom,groundHeight,ceilingHeight:(x,z)=>insideRoom({x,z})?7:Infinity,
+  return {services,river,casino,elevators,materials:m,solids,interactions,doors,screens,rooms,seats,crowd,traffic,workers,setDay,insideRoom,groundHeight,ceilingHeight:(x,z,y=0)=>{const bridge=river.ceiling(x,z,y);if(bridge!==Infinity)return bridge;const r=insideRoom({x,z});return r?.levels?(r.levels.find(f=>f>y+.5)??20.2)-.2:r?7:Infinity;},
     update(t,dt,player,animated=true){
-      if(animated)crowd.update(t,dt,player);else crowd.sync();traffic.sync();
+      river.update(t);elevators.update(dt);casino?.update(dt,t);if(animated)crowd.update(t,dt,player);else crowd.sync();traffic.sync();
       for(const d of doors){const p=d.root.worldToLocal(new T.Vector3(player.x,0,player.z));if(!d.open&&d.fraction>.1&&Math.abs(p.x)<2.5&&Math.abs(p.z-d.half)<1)d.open=true;d.fraction=T.MathUtils.damp(d.fraction,d.open?1:0,7,dt);d.panels.forEach((p,i)=>p.position.x=(i?1:-1)*(1.1+d.fraction*2.15));d.collider.enabled=d.fraction<.85;}
       doorBatch.sync();
       decor.forEach(d=>d.root.children.forEach((beam,i)=>{beam.rotation.z=Math.sin(t*.7+i)*.7;beam.rotation.x=Math.cos(t*.45+i)*.6;}));
-      const inside=insideRoom(player);interior.intensity=inside?150:0;if(inside)interior.position.copy(worldPoint(inside.root,0,5.5,0));
+      const inside=insideRoom(player);interior.intensity=inside?150:0;if(inside)interior.position.copy(worldPoint(inside.root,0,groundHeight(player.x,player.z,player.y)+3.3,0));
       sun.target.position.set(player.x,0,player.z);sun.position.set(player.x-40,75,player.z+30);sun.target.updateMatrixWorld();
       return inside;
     }};

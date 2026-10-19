@@ -3,7 +3,7 @@ import {overlaps,cameraObstruction} from './navigation.js';
 // Static navigation mesh: nodes AND connecting segments are checked against thin walls.
 // Doors are intentionally traversable here; the citizen opens them at its entrance waypoint.
 export function createNavigator(solids,step=3){
- const b=CITY_BOUNDS,cols=Math.ceil((b.maxX-b.minX)/step),rows=Math.ceil((b.maxZ-b.minZ)/step),walls=solids.filter(s=>s.movement!==false&&!s.door);
+ const b=CITY_BOUNDS,cols=Math.ceil((b.maxX-b.minX)/step),rows=Math.ceil((b.maxZ-b.minZ)/step),walls=solids.filter(s=>s.movement!==false&&!s.door&&(s.minY??0)<2&&(s.maxY??Infinity)>.2);
  const point=id=>({x:b.minX+(id%cols+.5)*step,z:b.minZ+(Math.floor(id/cols)+.5)*step});
  const blocked=new Uint8Array(cols*rows),links=new Uint8Array(cols*rows),directions=[[1,0],[-1,0],[0,1],[0,-1]];
  const clear=(a,b)=>cameraObstruction(a,b,walls,.30)>=1;

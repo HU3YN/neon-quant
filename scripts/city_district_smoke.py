@@ -20,6 +20,7 @@ HOOK=r'''
 window.__cityTest={
  venues:VENUES.map(v=>({id:v.id,kind:v.kind,menu:v.menu})),
  curb(id){release();stand();car.driving=false;const r=world.rooms.find(r=>r.id===id);place(r.approach);yaw=r.angle;pitch=.05;player.root.rotation.y=yaw;physics.knockdown=0;physics.invulnerable=0;inside=null;current=interactionAt(player.root.position,world.interactions);},
+ casinoSeat(){stand();const s=world.casino.stations[0];place(s.seat);current=world.interactions.find(i=>i.station===s);inside=world.rooms.find(r=>r.id==='casino');},
  view(id){const r=world.rooms.find(r=>r.id===id);place(worldPoint(r.root,0,.23,4));yaw=r.angle;pitch=.05;},
  besideCar(){release();place({x:car.x+Math.cos(car.angle)*2.2,z:car.z-Math.sin(car.angle)*2.2});yaw=car.angle;player.root.rotation.y=yaw;inside=null;},
  damageCar(){car.health=40;},
@@ -81,9 +82,11 @@ def main():
      ident=v['id'];page.evaluate('(id)=>__cityTest.curb(id)',ident);page.wait_for_timeout(250);page.locator('#world').focus();page.keyboard.press('e')
      wait_for(lambda:next(d for d in state()['doorStates'] if d['id']==ident)['passable'])
      page.keyboard.down('Shift');page.keyboard.down('w')
-     try:wait_for(lambda:state()['inside']==ident and page.locator('#interaction-title').inner_text().startswith(('Visit ','Inspect ')),60,held=('Shift','w'))
+     try:wait_for(lambda:state()['inside']==ident and (ident=='casino' or page.locator('#interaction-title').inner_text().startswith(('Visit ','Inspect '))),60,held=('Shift','w'))
      finally:page.keyboard.up('w');page.keyboard.up('Shift')
      page.wait_for_timeout(200)
+     if ident=='casino':
+      page.evaluate('()=>__cityTest.casinoSeat()');page.keyboard.press('e');assert state()['pose']=='casino';page.keyboard.press('e');page.evaluate('()=>__cityTest.crowdRun(7)');assert state()['casino']['round']['settled'];page.keyboard.press('Space');print('Venue: casino (in-world roulette)',flush=True);continue
      page.keyboard.press('e')
      if ident in ['aegis','sentinel','vector','bank']:
       expect(page.locator('#terminal-dialog')).to_be_visible();expect(page.locator('#terminal-metrics')).not_to_be_empty();page.keyboard.press('Escape');print('Terminal:',ident,flush=True);continue
@@ -91,13 +94,13 @@ def main():
      kind=v['kind']
      if v.get('menu'):
       before=state()['game']['credits'];item=v['menu'][0];page.locator(f'[data-game="buy"][data-value="{item["id"]}"]').click();assert state()['game']['credits']==before-item['price']
-      if item['type']=='food':
+      if item['type']=='food' and kind=='convenience':
+       page.locator('#venue-content [data-game="eat"]').first.click();assert not any(i['id']==item['id'] for i in state()['game']['inventory'])
+      elif item['type']=='food':
        page.locator('[data-game="sit"]').click();wait_for(lambda:state()['pose']=='sit');page.keyboard.press('e');expect(page.locator('#venue-dialog')).to_be_visible();page.locator('#venue-content [data-game="eat"]').first.click();assert page.evaluate('()=>__cityTest.poseState().plate');page.keyboard.press('Escape');page.keyboard.press('Space');assert state()['pose'] is None
       elif item['type']=='jacket':assert page.evaluate('()=>__cityTest.poseState().jacket')==item['color'][1:]
      elif kind=='club':
       page.locator('[data-game="music"]').click();assert state()['game']['music'];page.locator('[data-game="dance"]').click();wait_for(lambda:state()['pose']=='dance');page.wait_for_timeout(300);page.screenshot(path=str(ROOT/'reports/district-club.png'));page.keyboard.press('Space')
-     elif kind=='casino':
-      page.locator('[data-game="slots"]').click();expect(page.locator('#game-result')).not_to_have_text('◇ ⚡ ✦');page.locator('[data-game="roulette"][data-value="red"]').click();expect(page.locator('#game-result')).to_contain_text('·')
      elif kind=='arcade':
       page.locator('[data-game="reaction"]').click();expect(page.locator('[data-game="tap"]')).to_have_text('NOW — TAP!',timeout=6000);page.locator('[data-game="tap"]').click();expect(page.locator('#arcade-stage')).to_contain_text('ms')
       page.locator('[data-game="memory"]').click();seq=[];last=-1;start=time.monotonic()

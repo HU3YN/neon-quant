@@ -26,3 +26,10 @@ test('interaction requires proximity and prefers the closest usable target',()=>
   assert.equal(interactionAt({x:1.2,z:0},targets).id,'screen');
   assert.equal(interactionAt({x:9,z:0},targets),null);
 });
+
+test('upper-floor furniture does not block ground movement or activate from below',()=>{
+ const walls=[{minX:0,maxX:2,minZ:-2,maxZ:2,minY:7.6,maxY:9}];
+ assert.ok(Math.abs(moveWithCollisions({x:-1,y:.23,z:0},3,0,walls).x-2)<1e-9);
+ assert.ok(moveWithCollisions({x:-1,y:7.63,z:0},3,0,walls).x<0);
+ assert.equal(interactionAt({x:0,y:.23,z:0},[{x:0,y:7.63,z:0,radius:3}]),null);
+});

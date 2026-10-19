@@ -51,7 +51,7 @@ def main():
                 expect(page.locator('#startup-recovery')).to_be_visible();page.close()
                 page=new_page()
                 def old_schema(route):
-                    response=route.fetch();route.fulfill(response=response,body=response.text().replace('data-city-schema="4"',''))
+                    response=route.fetch();route.fulfill(response=response,body=response.text().replace('data-city-schema="5"',''))
                 page.route(BASE+'/',old_schema);page.goto(BASE+'/');expect(page.locator('#startup-detail')).to_contain_text('different app versions');page.close()
                 print('Mixed-version and incomplete-template errors are caught before controls initialize.',flush=True)
                 page=new_page();page.goto(BASE+'/');expect(page.locator('#enter-city')).to_be_enabled(timeout=90000);page.locator('#enter-city').click()

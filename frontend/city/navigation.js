@@ -8,6 +8,7 @@ export function overlaps(x, z, radius, rect) {
 export function moveWithCollisions(position, dx, dz, solids, radius=PLAYER_RADIUS) {
   const steps = Math.max(1, Math.ceil(Math.hypot(dx,dz)/Math.max(.1,radius*.6)));
   let x=position.x,z=position.z;
+  solids=solids.filter(r=>position.y===undefined||((r.maxY??Infinity)>position.y+.05&&(r.minY??0)<position.y+1.9));
   for(let i=0;i<steps;i++) {
     const nx=x+dx/steps;
     if(!solids.some(r=>r.enabled!==false&&r.movement!==false&&overlaps(nx,z,radius,r)))x=nx;
@@ -31,6 +32,6 @@ export function cameraObstruction(origin, desired, solids, padding=.22) {
   return fraction;
 }
 export function interactionAt(position, interactions) {
-  return interactions.filter(i=>!i.disabled&&Math.hypot(position.x-i.x,position.z-i.z)<i.radius)
+  return interactions.filter(i=>!i.disabled&&Math.abs((position.y??0)-(i.y??.23))<2.1&&Math.hypot(position.x-i.x,position.z-i.z)<i.radius)
     .sort((a,b)=>Math.hypot(position.x-a.x,position.z-a.z)-Math.hypot(position.x-b.x,position.z-b.z))[0]||null;
 }

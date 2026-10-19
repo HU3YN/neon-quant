@@ -82,6 +82,7 @@ def test_city_bundle_and_classic_dashboard_are_local_and_available(app):
     assert 'MIT License' in c.get('/static/licenses/three.txt').text
     assert "script-src 'self'" in city.headers['Content-Security-Policy']
     assert 'unsafe-eval' not in city.headers['Content-Security-Policy']
+    assert "media-src 'self' blob:" in city.headers['Content-Security-Policy']
 
 
 def test_changed_templates_reload_in_running_local_app(app, tmp_path):
