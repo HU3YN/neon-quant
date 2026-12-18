@@ -53,7 +53,7 @@ def main():
     # This code is embedded in a saved install script so an empty checkout can be restored.
     # Preflight every destination before writing. Differing user files must never be overwritten.
     restore = f'''import base64, hashlib, io, os, pathlib, zipfile
-repo = pathlib.Path(os.environ.get("NEON_RECOVERY_ROOT", "/workspace/tradingbotv3")).resolve()
+repo = pathlib.Path(os.environ.get("NEON_RECOVERY_ROOT", "neon-quant")).resolve()
 raw = base64.b64decode("{base64.b64encode(source).decode()}")
 assert hashlib.sha256(raw).hexdigest() == "{recovery_sha}", "Recovery checksum mismatch"
 if not (repo / "neonquant/web.py").is_file() or not (repo / "scripts/setup.sh").is_file():
@@ -73,7 +73,7 @@ if not (repo / "neonquant/web.py").is_file() or not (repo / "scripts/setup.sh").
 else:
     print("Existing application preserved; recovery was not needed")
 '''
-    script = '#!/usr/bin/env bash\nset -euo pipefail\npython3 - <<\'NEON_SOURCE_RECOVERY\'\n'+restore+'NEON_SOURCE_RECOVERY\ncd "${NEON_RECOVERY_ROOT:-/workspace/tradingbotv3}"\nbash scripts/setup.sh\n'
+    script = '#!/usr/bin/env bash\nset -euo pipefail\npython3 - <<\'NEON_SOURCE_RECOVERY\'\n'+restore+'NEON_SOURCE_RECOVERY\ncd "${NEON_RECOVERY_ROOT:-neon-quant}"\nbash scripts/setup.sh\n'
     (ROOT.parent/'neon-recovery-install.sh').write_text(script)
     (ROOT.parent/'neon-recovery-restore.py').write_text(restore)
     manifest = {'windows_zip':str(out),'windows_bytes':len(windows),'windows_sha256':hashlib.sha256(windows).hexdigest(),
