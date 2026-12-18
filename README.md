@@ -37,6 +37,6 @@ Use `python -m neonquant serve --env-file .env.second` for an explicit profile. 
 
 The app must remain open and the PC awake during 09:35–10:00 New York time. Pause and process shutdown do not cancel existing broker orders or liquidate positions. Authenticated Alpaca connectivity and native Windows launch must be verified on the user's machine; automated tests use an isolated fake broker and never submit real orders.
 
-This source was reconstructed after an earlier cloud workspace reset. Current validation results are recorded in [docs/VALIDATION.md](docs/VALIDATION.md). No GitHub publication is implied by files existing in this workspace.
+Current validation results are recorded in [docs/VALIDATION.md](docs/VALIDATION.md).
 
 City activities use a separate, browser-local fictional credit balance. Food, shops, arcade games and casino games never use your brokerage balance or place trades. See [the city guide](docs/CITY.md).

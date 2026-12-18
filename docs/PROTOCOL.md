@@ -20,5 +20,5 @@ entry costs and final mark-to-market, not an artificial liquidation.
 The historical gate requires positive holdout profit, drawdown within 20%, and
 positive profit at both higher-cost stresses. This target is not a loss cap.
 This is pseudo-out-of-sample historical research, not a prospective experiment.
-Do not select a different candidate using holdout results. Reconstruction must
+Do not select a different candidate using holdout results. Any rebuild must
 retain these original rules and verify the previously recorded numeric results.

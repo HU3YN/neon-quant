@@ -2,11 +2,9 @@
 
 ## 1. Download and extract the app
 
-After the source has been published to your repository, open https://github.com/HU3YN/tradingbotv3 in your web browser. Sign in if the repository is private. On the repository's **Code** tab, click the green **Code** button, then **Download ZIP**. Your browser normally saves it in Downloads.
+Open https://github.com/HU3YN/neon-quant in your web browser. On the repository's **Code** tab, click the green **Code** button, then **Download ZIP**. Your browser normally saves it in Downloads.
 
-Right-click the downloaded ZIP → **Extract All**. Choose a new folder such as `C:\Trading\NeonQuant`. Open the extracted inner folder containing `launch.bat`, `requirements.txt` and `.env.example`. Do not launch the app from inside the ZIP. A path beginning `/workspace/` in Codex belongs to the cloud machine and is not a Windows download link.
-
-If the repository says it is empty, the source has not been pushed yet. A cloud-local ZIP cannot be downloaded through an ordinary filesystem link in the ChatGPT desktop app.
+Right-click the downloaded ZIP → **Extract All**. Choose a new folder such as `C:\Trading\NeonQuant`. Open the extracted inner folder containing `launch.bat`, `requirements.txt` and `.env.example`. Do not launch the app from inside the ZIP.
 
 ## 2. Install Python
 

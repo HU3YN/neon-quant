@@ -1,8 +1,6 @@
-# Reconstruction validation — October 17, 2026
+# Validation, October 17, 2026
 
-The earlier cloud source and ZIP were absent when this workspace was inspected. The application was reconstructed from the recorded design and code. This is a tested reconstruction, not a claim that all files are byte-identical to the earlier version.
-
-Executed in the current Linux workspace:
+Executed on Linux:
 
 - `bash scripts/setup.sh`: pinned installation, verified historical data, research generation and **47 tests passed**.
 - `python scripts/browser_smoke.py`: desktop 1440×1100 and mobile 390×844 checks passed. Historical values, bot selection, tower interiors, trigger dates, trade filtering, CSV download, settings/profile labels and disconnected paper mode were verified. No JavaScript errors or mobile document overflow. Screenshots were generated and the desktop screenshot was visually inspected; a journal timestamp display bug found during inspection was corrected and rechecked.
@@ -12,7 +10,7 @@ Executed in the current Linux workspace:
 
 Tests cover signal causality and next-session execution, cash/P&L/annual-return reconciliation, passive benchmark reconciliation, invalid price rejection, allocation limits, isolated `.env` parsing, no credential inheritance or UI leakage, immutable account bindings, atomic daily intent reservation, uncertain-submission reconciliation without resubmission, pause during refresh, stale quotes, existing orders, drawdown halt, elapsed execution windows, fixed paper endpoint, host/CSRF controls and CSV export.
 
-Not verified: native Windows `.bat` execution, authenticated Alpaca connectivity, actual broker order acceptance/fills, future profitability, or recovery in a newly published cloud environment. No account credentials were supplied and no broker orders were sent. Local package creation and saved environment configuration do not mean GitHub publication or a downloadable chat attachment.
+Not verified: native Windows `.bat` execution, authenticated Alpaca connectivity, actual broker order acceptance/fills, future profitability. No account credentials were supplied and no broker orders were sent.
 
 ## Meridian city update — October 17, 2026
 
@@ -40,7 +38,7 @@ The city now uses rebuilt human and analyst rigs, four distinct street robot arc
 - The full `scripts/city_smoke.py` walkthrough passed: all four physical doorways/interiors, actual historical displays, CSV, browser-intercepted paper controls, disconnected-account labels, mobile layout and context-loss fallback. Traffic was frozen through the real Controls panel for this data/navigation check; stationary vehicles retained their collision bodies. The test server remained unarmed.
 - The actual world geometry was rendered in a close-up analyst-pose inspection, confirming that the chair back is behind the operator and both hands reach the keyboard. A separate lineup was rendered and visually reviewed to compare the human, analyst, parcel drone, freight loader, surveyor and disc courier. The pose-inspection image explicitly contains no account data.
 
-The simulation uses a character collision body and blended knockdown animation, not a full articulated rigid-body ragdoll. Software-rendered cloud browser performance remains slow; native Windows and hardware GPU performance remain unverified. No credentials were supplied and no broker orders were sent.
+The simulation uses a character collision body and blended knockdown animation, not a full articulated rigid-body ragdoll. Performance in a software-rendered browser is slow; native Windows and hardware GPU performance remain unverified. No credentials were supplied and no broker orders were sent.
 
 `scripts/city_gameplay_smoke.py` also passed using actual browser controls. It measured a jump apex of **2.4125 m**, checked that holding Space does not autojump, stood in a moving car's path to observe impact/knockback/recovery, crossed a full parked car with a running jump, checked modal input isolation and the mobile jump button, and rendered High graphics. It found all four distinct street robot models. There were no JavaScript errors or trading-control POSTs; the disposable blank-key server remained unarmed with no account events. The acceptance driver accounts for Space activating a focused dialog button through normal browser keyboard behavior.
 

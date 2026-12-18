@@ -71,7 +71,7 @@ def main():
       assert time.monotonic()-start<seconds,{k:v for k,v in state().items() if k in ['car','position','physics','inside','interaction','fps','pose']}
       for key in held:page.keyboard.down(key)
       page.wait_for_timeout(100)
-    # Freeze residents to make door/UI checks reproducible. Separate simulation below tests AI.
+    # Freeze residents to make door/UI checks reproducible. Separate simulation below tests resident behavior.
     page.locator('#open-help').click();page.locator('#ambient-animation').uncheck();page.locator('#help-dialog [data-close]').click()
     venues=page.evaluate('()=>__cityTest.venues')
     checks=[{'id':'aegis'},{'id':'sentinel'},{'id':'vector'},{'id':'bank'}]+venues
